@@ -295,7 +295,7 @@ static void print_summary(const EncContext* const enc_context) {
         tot_frames_done = (int)c->app_cfg->performance_context.frame_count;
 #endif
         print_summary_to_file(c->app_cfg, c->app_cfg->stat_file);
-        print_summary_to_file(c->app_cfg, stderr);
+        // print_summary_to_file(c->app_cfg, stderr);
 
         fflush(stdout);
     }
@@ -308,19 +308,19 @@ static void print_performance(const EncContext* const enc_context) {
     if (c->exit_cond == APP_ExitConditionFinished && c->return_error == EB_ErrorNone) {
         EbConfig* app_cfg = c->app_cfg;
         if (app_cfg->stop_encoder == false) {
-            if ((app_cfg->config.pass == 0 ||
-                 (app_cfg->config.pass == 2 && app_cfg->config.rate_control_mode == SVT_AV1_RC_MODE_CQP_OR_CRF) ||
-                 app_cfg->config.pass == 3)) {
-                fprintf(stderr,
-                        "\nAverage Speed:\t\t%.3f fps\nTotal Encoding Time:\t%.0f "
-                        "ms\nTotal Execution Time:\t%.0f ms\nAverage Latency:\t%.0f ms\nMax "
-                        "Latency:\t\t%u ms\n",
-                        app_cfg->performance_context.average_speed,
-                        app_cfg->performance_context.total_encode_time * 1000,
-                        app_cfg->performance_context.total_execution_time * 1000,
-                        app_cfg->performance_context.average_latency,
-                        (uint32_t)(app_cfg->performance_context.max_latency));
-            }
+            // if ((app_cfg->config.pass == 0 ||
+            //      (app_cfg->config.pass == 2 && app_cfg->config.rate_control_mode == SVT_AV1_RC_MODE_CQP_OR_CRF) ||
+            //      app_cfg->config.pass == 3)) {
+            //     fprintf(stderr,
+            //             "\nAverage Speed:\t\t%.3f fps\nTotal Encoding Time:\t%.0f "
+            //             "ms\nTotal Execution Time:\t%.0f ms\nAverage Latency:\t%.0f ms\nMax "
+            //             "Latency:\t\t%u ms\n",
+            //             app_cfg->performance_context.average_speed,
+            //             app_cfg->performance_context.total_encode_time * 1000,
+            //             app_cfg->performance_context.total_execution_time * 1000,
+            //             app_cfg->performance_context.average_latency,
+            //             (uint32_t)(app_cfg->performance_context.max_latency));
+            // }
         } else {
             fprintf(stderr, "\nEncoding Interrupted\n");
         }

@@ -664,12 +664,12 @@ static EbErrorType init_ffms2(EbConfig* app_cfg) {
         app_cfg->frames_to_be_encoded = props->NumFrames - app_cfg->frames_to_be_skipped;
     }
 
-    fprintf(stderr,
-            "FFMS2: Initialized video source - %dx%d, %d frames, %.2f fps\n",
-            test_frame->EncodedWidth,
-            test_frame->EncodedHeight,
-            props->NumFrames,
-            (double)props->FPSNumerator / props->FPSDenominator);
+    // fprintf(stderr,
+    //         "FFMS2: Initialized video source - %dx%d, %d frames, %.2f fps\n",
+    //         test_frame->EncodedWidth,
+    //         test_frame->EncodedHeight,
+    //         props->NumFrames,
+    //         (double)props->FPSNumerator / props->FPSDenominator);
 
     if (app_cfg->crop_w > 0 && app_cfg->crop_h > 0) {
         fprintf(stderr,
