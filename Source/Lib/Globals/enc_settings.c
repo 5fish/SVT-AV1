@@ -1605,6 +1605,8 @@ static const char* matrix_coefficients_to_str(EbMatrixCoefficients coeff) {
     return "unknown";
 }
 
+const char* get_asm_level_name_str(EbCpuFlags cpu_flags);
+
 static double get_extended_crf(EbSvtAv1EncConfiguration* config_ptr) {
     return (double)config_ptr->qp + (double)config_ptr->extended_crf_qindex_offset / 4;
 }
@@ -1612,6 +1614,44 @@ static double get_extended_crf(EbSvtAv1EncConfiguration* config_ptr) {
 //#define DEBUG_BUFFERS
 void svt_av1_print_lib_params(SequenceControlSet* scs) {
     EbSvtAv1EncConfiguration* config = &scs->static_config;
+
+    if (true) {
+        SVT_INFO("SVT [input]  : %ux%u @ %.3f / %s%u\n",
+                  config->source_width,
+                  config->source_height,
+                  (double)config->frame_rate_numerator / config->frame_rate_denominator,
+                  config->encoder_color_format == EB_YUV400       ? "yuv400p"
+                      : config->encoder_color_format == EB_YUV420 ? "yuv420p"
+                      : config->encoder_color_format == EB_YUV422 ? "yuv422p"
+                      : config->encoder_color_format == EB_YUV444 ? "yuv444p"
+                                                                  : "unknown",
+                  config->encoder_bit_depth);
+        SVT_INFO("SVT [output] : %s / %s\n",
+                 config->output_format == 2       ? "webm"
+                     : config->output_format == 1 ? "obu"
+                                                  : "ivf",
+                 config->profile == MAIN_PROFILE               ? "main"
+                     : config->profile == HIGH_PROFILE         ? "high"
+                     : config->profile == PROFESSIONAL_PROFILE ? "professional"
+                                                               : "unknown");
+        SVT_INFO("SVT [color]  : primaries %s / transfer %s / matrix %s%s\n",
+                 matrix_coefficients_to_str(config->matrix_coefficients),
+                 color_primaries_to_str(config->color_primaries),
+                 transfer_characteristics_to_str(config->transfer_characteristics),
+                 (config->content_light_level.max_cll != 0 || config->mastering_display.max_luma != 0) ? " / hdr" : "");
+        SVT_INFO("SVT [speed]  : preset %d / lp %u / asm %s\n",
+                 config->enc_mode,
+                 scs->lp,
+                 get_asm_level_name_str(scs->static_config.use_cpu_flags));
+        SVT_INFO("SVT [quality]: crf %.2f / lineart-psy-bias %u / texture-psy-bias %u\n",
+                 get_extended_crf(config),
+                 3,
+                 3);
+        SVT_INFO("-------------------------------------------\n");
+    
+        fflush(stdout);
+        return;
+    }
 
     SVT_INFO("-------------------------------------------\n");
     if (config->pass == ENC_FIRST_PASS) {
