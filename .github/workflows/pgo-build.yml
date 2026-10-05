@@ -8,14 +8,11 @@ jobs:
   tag:
     runs-on: "ubuntu-latest"
     outputs:
-      tag: ${{ steps.generate-tag.outputs.tag }}
-      name: ${{ steps.generate-name.outputs.name }}
+      tag: ${{ steps.generate.outputs.tag }}
     steps:
     - uses: actions/checkout@v7
-    - id: generate-tag
-      run: echo tag=pgo-build-$(git log -1 "--date=format:%F" "--format=%ad-%h") >> "$GITHUB_OUTPUT"
-    - id: generate-name
-      run: echo name=$(git log -1 "--date=format:%F" "--format=%ad %h") >> "$GITHUB_OUTPUT"
+    - id: generate
+      run: echo tag=v$(git log -1 "--date=format:%y%m%d" "--format=4.3.%ad") >> "$GITHUB_OUTPUT"
 
 
   release:
@@ -23,28 +20,16 @@ jobs:
     runs-on: "ubuntu-latest"
     steps:
     - uses: actions/checkout@v7
-      with:
-        ref: "refs/heads/pgo-build-tags"
-    - name: Delete previous release for this build, if it exists
-      run: |
-        if GH_TOKEN=${{ github.token }} gh release view "${{ needs.tag.outputs.tag }}" >/dev/null 2>&1; then
-          GH_TOKEN=${{ github.token }} gh release delete "${{ needs.tag.outputs.tag }}" --cleanup-tag
-        else
-          echo "No existing release for ${{ needs.tag.outputs.tag }}, nothing to delete."
-        fi
-    - name: Commit and push tag to pgo-build-tags branch
-      run: |
-        git config user.name "github-actions[bot]"
-        git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-        git fetch origin pgo-build-tags
-        NEW_COMMIT=$(git commit-tree HEAD^{tree} -p FETCH_HEAD -m "${{ needs.tag.outputs.tag }}")
-        git push origin $NEW_COMMIT:refs/heads/pgo-build-tags
+    - run: GH_TOKEN=${{ github.token }} gh release delete ${{ needs.tag.outputs.tag }} --cleanup-tag
+      continue-on-error: true
     - uses: softprops/action-gh-release@v3
       with:
         tag_name: ${{ needs.tag.outputs.tag }}
-        target_commitish: pgo-build-tags
-        name: SVT-AV1-Tritium ${{ needs.tag.outputs.name }}
+        target_commitish: ${{ github.sha }}
+        name: 5fish/SVT-AV1 ${{ needs.tag.outputs.tag }}
         body: |
+          ### Build Information
+
           Ref `${{ github.ref }}` | Commit `${{ github.sha }}` | Dolby Vision & HDR10+ | FFMS2  
           Windows | x86-64 | LLVM Project Clang LLD | winthread | `icelake-server` + `znver5` | LTO PGO  
           Windows | x86-64 | LLVM Project Clang LLD | winthread | `znver2` | LTO PGO  
@@ -60,8 +45,7 @@ jobs:
 
           On x86-64 systems, no matter if you're on an Intel or AMD system, you should try these builds in the order of `icelake-server` + `znver5` ⇒ `znver2` ⇒ `x86-64-v3` + `znver2`.  
           If your CPU doesn't support the features required by the `icelake-server` + `znver5` version, often indicated by crashing outright when attempting to make any encodes, you can try the `znver2` version and see if that works. If not, then the `x86-64-v3` + `znver2` version, which should always work on any modern systems.  
-
-          Not every variant listed above is guaranteed to be present in a given release. Which builds are published depends on the GitHub Actions runner the workflow is assigned to: if that runner's CPU doesn't support a variant's required features, that variant is skipped and no file is uploaded. For example, a runner without `icelake-server` support produces no `icelake-server` build for that run. Check the release assets for what is actually available.  
+          Some versions might not be available if the GitHub Actions runners we get this time don't support the respective features.  
 
           Thanks to studies and contributions from afed, Emre, Ironclad, Itachi Uchiha, Khaoklong, Miss Ashenlight, Soda, SwareJonge, Trix, Yiss, and other people in the community for discovering the method to build the fastest binary.  
         prerelease: false
@@ -76,32 +60,35 @@ jobs:
         shell: msys2 {0}
     steps:
     - uses: actions/checkout@v7
-      with:
-        fetch-depth: 0
-        fetch-tags: true
 
     - uses: Akatmks/build-svt-av1@v2
       with:
-        pgo-video: "FoodMarket2"
-        pgo-parameters: "--crf 20.00 --tune 0 --film-grain 8 --enable-dlf 2"
+        pgo-video: "SolLevante"
+        pgo-parameters: "--crf 20.00 --lineart-psy-bias 5 --texture-psy-bias 5"
         ffms2: "true"
-        cmakeflags: "-DUSE_WEBM_IO=ON -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded"
+        cmakeflags: "-DUSE_WEBM_IO=ON"
 
+    - id: detect-icelake-server-znver5
+      run: ls BuildAction/icelake-server+znver5/static/ffms2/SvtAv1EncApp.exe
+      continue-on-error: true
     - run: cd BuildAction/icelake-server+znver5/static/ffms2 && tar cJf Windows_x86-64_ffms2_icelake-server+znver5.tar.xz SvtAv1EncApp.exe
-      if: hashFiles('BuildAction/icelake-server+znver5/static/ffms2/SvtAv1EncApp.exe') != ''
+      if: ${{ steps.detect-icelake-server-znver5.outcome != 'failure' }}
     - uses: softprops/action-gh-release@v3
       with:
         tag_name: ${{ needs.tag.outputs.tag }}
         files: BuildAction/icelake-server+znver5/static/ffms2/Windows_x86-64_ffms2_icelake-server+znver5.tar.xz
-      if: hashFiles('BuildAction/icelake-server+znver5/static/ffms2/SvtAv1EncApp.exe') != ''
+      if: ${{ steps.detect-icelake-server-znver5.outcome != 'failure' }}
 
+    - id: detect-znver2
+      run: ls BuildAction/znver2/static/ffms2/SvtAv1EncApp.exe
+      continue-on-error: true
     - run: cd BuildAction/znver2/static/ffms2 && tar cJf Windows_x86-64_ffms2_znver2.tar.xz SvtAv1EncApp.exe
-      if: hashFiles('BuildAction/znver2/static/ffms2/SvtAv1EncApp.exe') != ''
+      if: ${{ steps.detect-znver2.outcome != 'failure' }}
     - uses: softprops/action-gh-release@v3
       with:
         tag_name: ${{ needs.tag.outputs.tag }}
         files: BuildAction/znver2/static/ffms2/Windows_x86-64_ffms2_znver2.tar.xz
-      if: hashFiles('BuildAction/znver2/static/ffms2/SvtAv1EncApp.exe') != ''
+      if: ${{ steps.detect-znver2.outcome != 'failure' }}
 
     - run: ls BuildAction/x86-64-v3+znver2/static/ffms2/SvtAv1EncApp.exe
     - run: cd BuildAction/x86-64-v3+znver2/static/ffms2 && tar cJf Windows_x86-64_ffms2_x86-64-v3+znver2.tar.xz SvtAv1EncApp.exe
@@ -119,16 +106,13 @@ jobs:
         shell: msys2 {0}
     steps:
     - uses: actions/checkout@v7
-      with:
-        fetch-depth: 0
-        fetch-tags: true
 
     - uses: Akatmks/build-svt-av1@v2
       with:
-        pgo-video: "FoodMarket2"
-        pgo-parameters: "--crf 20.00 --tune 0 --film-grain 8 --enable-dlf 2"
+        pgo-video: "SolLevante"
+        pgo-parameters: "--crf 20.00 --lineart-psy-bias 5 --texture-psy-bias 5"
         ffms2: "true"
-        cmakeflags: "-DUSE_WEBM_IO=ON -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded"
+        cmakeflags: "-DUSE_WEBM_IO=ON"
 
     - run: ls BuildAction/armv8.7-a+crypto+sm4+sha3+fp16+sve+sve2+oryon-1/static/ffms2/SvtAv1EncApp.exe
     - run: cd BuildAction/armv8.7-a+crypto+sm4+sha3+fp16+sve+sve2+oryon-1/static/ffms2 && tar cJf Windows_arm64_ffms2_armv8.7-a+crypto+sm4+sha3+fp16+sve+sve2+oryon-1.tar.xz SvtAv1EncApp.exe
@@ -143,59 +127,62 @@ jobs:
     runs-on: "ubuntu-latest"
     steps:
     - uses: actions/checkout@v7
-      with:
-        fetch-depth: 0
-        fetch-tags: true
 
     - uses: Akatmks/build-svt-av1@v2
       with:
-        pgo-video: "FoodMarket2"
-        pgo-parameters: "--crf 20.00 --tune 0 --film-grain 8 --enable-dlf 2"
+        pgo-video: "SolLevante"
+        pgo-parameters: "--crf 20.00 --lineart-psy-bias 5 --texture-psy-bias 5"
         ffms2: "true"
         cmakeflags: "-DUSE_WEBM_IO=ON"
 
+    - id: detect-icelake-server-znver5
+      run: ls BuildAction/icelake-server+znver5/static/base/SvtAv1EncApp
+      continue-on-error: true
     - run: cd BuildAction/icelake-server+znver5/static/base && tar cJf Linux_x86-64_icelake-server+znver5.tar.xz SvtAv1EncApp
-      if: hashFiles('BuildAction/icelake-server+znver5/static/base/SvtAv1EncApp') != ''
+      if: ${{ steps.detect-icelake-server-znver5.outcome != 'failure' }}
     - uses: softprops/action-gh-release@v3
       with:
         tag_name: ${{ needs.tag.outputs.tag }}
         files: BuildAction/icelake-server+znver5/static/base/Linux_x86-64_icelake-server+znver5.tar.xz
-      if: hashFiles('BuildAction/icelake-server+znver5/static/base/SvtAv1EncApp') != ''
+      if: ${{ steps.detect-icelake-server-znver5.outcome != 'failure' }}
 
+    - id: detect-znver2
+      run: ls BuildAction/znver2/static/base/SvtAv1EncApp
+      continue-on-error: true
     - run: cd BuildAction/znver2/static/base && tar cJf Linux_x86-64_znver2.tar.xz SvtAv1EncApp
-      if: hashFiles('BuildAction/znver2/static/base/SvtAv1EncApp') != ''
+      if: ${{ steps.detect-znver2.outcome != 'failure' }}
     - uses: softprops/action-gh-release@v3
       with:
         tag_name: ${{ needs.tag.outputs.tag }}
         files: BuildAction/znver2/static/base/Linux_x86-64_znver2.tar.xz
-      if: hashFiles('BuildAction/znver2/static/base/SvtAv1EncApp') != ''
-    
+      if: ${{ steps.detect-znver2.outcome != 'failure' }}
+
     - run: ls BuildAction/x86-64-v3+znver2/static/base/SvtAv1EncApp
     - run: cd BuildAction/x86-64-v3+znver2/static/base && tar cJf Linux_x86-64_x86-64-v3+znver2.tar.xz SvtAv1EncApp
     - uses: softprops/action-gh-release@v3
       with:
         tag_name: ${{ needs.tag.outputs.tag }}
         files: BuildAction/x86-64-v3+znver2/static/base/Linux_x86-64_x86-64-v3+znver2.tar.xz
-  
+
     - run: ls BuildAction/icelake-server+znver5/static/ffms2/SvtAv1EncApp
-      if: hashFiles('BuildAction/icelake-server+znver5/static/ffms2/SvtAv1EncApp') != ''
+      if: ${{ steps.detect-icelake-server-znver5.outcome != 'failure' }}
     - run: cd BuildAction/icelake-server+znver5/static/ffms2 && tar cJf Linux_x86-64_ffms2_icelake-server+znver5.tar.xz SvtAv1EncApp
-      if: hashFiles('BuildAction/icelake-server+znver5/static/ffms2/SvtAv1EncApp') != ''
+      if: ${{ steps.detect-icelake-server-znver5.outcome != 'failure' }}
     - uses: softprops/action-gh-release@v3
       with:
         tag_name: ${{ needs.tag.outputs.tag }}
         files: BuildAction/icelake-server+znver5/static/ffms2/Linux_x86-64_ffms2_icelake-server+znver5.tar.xz
-      if: hashFiles('BuildAction/icelake-server+znver5/static/ffms2/SvtAv1EncApp') != ''
+      if: ${{ steps.detect-icelake-server-znver5.outcome != 'failure' }}
 
     - run: ls BuildAction/znver2/static/ffms2/SvtAv1EncApp
-      if: hashFiles('BuildAction/znver2/static/ffms2/SvtAv1EncApp') != ''
+      if: ${{ steps.detect-znver2.outcome != 'failure' }}
     - run: cd BuildAction/znver2/static/ffms2 && tar cJf Linux_x86-64_ffms2_znver2.tar.xz SvtAv1EncApp
-      if: hashFiles('BuildAction/znver2/static/ffms2/SvtAv1EncApp') != ''
+      if: ${{ steps.detect-znver2.outcome != 'failure' }}
     - uses: softprops/action-gh-release@v3
       with:
         tag_name: ${{ needs.tag.outputs.tag }}
         files: BuildAction/znver2/static/ffms2/Linux_x86-64_ffms2_znver2.tar.xz
-      if: hashFiles('BuildAction/znver2/static/ffms2/SvtAv1EncApp') != ''
+      if: ${{ steps.detect-znver2.outcome != 'failure' }}
 
     - run: ls BuildAction/x86-64-v3+znver2/static/ffms2/SvtAv1EncApp
     - run: cd BuildAction/x86-64-v3+znver2/static/ffms2 && tar cJf Linux_x86-64_ffms2_x86-64-v3+znver2.tar.xz SvtAv1EncApp
@@ -210,26 +197,11 @@ jobs:
     runs-on: "macos-latest"
     steps:
     - uses: actions/checkout@v7
-      with:
-        fetch-depth: 0
-        fetch-tags: true
-
-    - name: Install FFmpeg
-      run: brew install ffmpeg
-
-    - name: Prepare PGO video
-      run: |
-        git clone --depth 1 --branch FoodMarket2 https://github.com/Akatmks/build-svt-av1 PGO
-        rm -rf PGO/.git
-        cd PGO
-        cat PGO.mkv.* > PGO.mkv
-        ffmpeg -i PGO.mkv -strict -1 -f yuv4mpegpipe -pix_fmt yuv420p10le PGO.y4m
-        rm -f PGO.mkv PGO.mkv.*
 
     - uses: Akatmks/build-svt-av1@v2
       with:
-        pgo-video: "false"
-        pgo-parameters: "--crf 20.00 --tune 0 --film-grain 8 --enable-dlf 2"
+        pgo-video: "SolLevante"
+        pgo-parameters: "--crf 20.00 --lineart-psy-bias 5 --texture-psy-bias 5"
         ffms2: "true"
         cmakeflags: "-DUSE_WEBM_IO=ON"
 
