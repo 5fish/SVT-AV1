@@ -251,6 +251,11 @@ uint8_t svt_aom_set_tpl_group(PictureParentControlSet* pcs, uint8_t tpl_group_le
         tpl_ctrls->reduced_tpl_group = -1;
     }
 
+    // `--balancing` RC
+    // `use_qstep_based_q_calc`
+    if (pcs->scs->static_config.balancing_bias)
+        tpl_ctrls->reduced_tpl_group = -1;
+
     // TPL may only look at a subset of available pictures in tpl group, which may affect the r0 calcuation.
     // As a result, we defined a factor to adjust r0 (to compensate for TPL not using all available frames).
     if (tpl_ctrls->reduced_tpl_group >= 0) {
