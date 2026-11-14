@@ -709,8 +709,8 @@ Please check [README](../README.md#usage) for the recommended usage.
 | **LineartPsyBias** | --lineart-psy-bias | [0-7] | 3 | Improve lineart retention. Check below for more information. |
 | **TexturePsyBias** | --texture-psy-bias | [0-7] | 3 | Improve texture retention. Check below for more information. |
 | **BalancingBias** | --balancing-bias | [0-1] | 0 | Full `r0` `beta` based rate control and more `--balancing` features. Check below for more description. |
-| **PsyBiasDyamicMG** | --psy-bias-dynamic-mg | [-2,0-1] | 0 | `--psy-bias` dynamic mini-gop. Sets `--enable-dg 1`. [-2: print out mini-gop dist for split decision and for `--balancing-mg-dist-r0-bias`] |
-| **NoiseLevelThr** | --noise-level-thr | [-2,0-INT32_MAX] | 16000 | Change encoder noise level threshold. Further explanations can be found below. [-2: print the noise level, >0: set the noise level threshold] |
+| **PsyBiasDyamicMG** | --psy-bias-dynamic-mg | [-2,0-1] | 0 | `--psy-bias` dynamic mini-gop. Sets `--enable-dg 1`. [-2: print out mini-gop dist for split decision and for `--balancing-mg-dist-r0-bias`; `--no-progress 1` recommended when printing] |
+| **NoiseLevelThr** | --noise-level-thr | [-2,0-INT32_MAX] | 16000 | Change encoder noise level threshold. Further explanations can be found below. [-2: print the noise level; `--no-progress 1` recommended when printing; >0: set the noise level threshold] |
 
 ### `--lineart-psy-bias`
 
@@ -762,6 +762,7 @@ These default changes apply regardless of `--psy-bias` used.
 | :-- | :-- |
 | [global] `base_q_idx` based `--crf` threshold | |
 | [global] `--balancing` incomplete hierarchical structure handling | |
+| [global] `--balancing` noise level | |
 | [pd] `--balancing` scd | |
 | [pd] `--psy-bias-dynamic-mg 1` | Can only be otherwise set to `-2` which is the print mode |
 | [intial_rc & src_ops & rc] full `r0` based qps qpm and `--balancing` `r0` `beta` | |
