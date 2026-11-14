@@ -743,6 +743,7 @@ If you've tested, seen the results, and had an idea of what `--lineart-psy-bias`
 | [global] `--balancing-bias 1` | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | Can be overridden |
 | [md quant] `--qm-min 9` | ✕ | ✕ | ◯ | ◯ | ◯ | ◯ | ◯ | Overrides `--lineart-psy-bias` default; Can be overridden |
 | [md quant] `--noise-norm-strength` | － | － | － | `2` | `4` | `4` | `4` | Can be overridden |
+| [md search] alternative tx search grouping | ✕ | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | |
 | [md search] `NEARESTMV` rate adjustment | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | |
 | [md search] `GLOBALMV` bias | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | |
 | [fgs] `--photon-noise 200` | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | Can be overridden by applying FGS via any parameters or `--photon-noise 0` |
