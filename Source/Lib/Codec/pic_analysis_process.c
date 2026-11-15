@@ -313,6 +313,34 @@ void svt_compute_interm_var_four8x8_c(uint8_t* input_samples, uint16_t input_str
         input_samples + block_index, input_stride, 8, 8);
 }
 
+static int balancing_comp_uint64(const void *a, const void *b) {
+    return (*(const uint64_t *)a > *(const uint64_t *)b) - (*(const uint64_t *)a < *(const uint64_t *)b);
+}
+static double balancing_normalized_entropy(const double *arr, size_t n) {
+    double sum              = 0.0;
+    double weighted_log_sum = 0.0;
+    for (size_t i = 0; i < n; i++) {
+        if (*arr > 0.0) {
+            sum              += *arr;
+            weighted_log_sum += *arr * log2(*arr);
+        }
+        arr++;
+    }
+
+    if (sum <= 0.0)
+        return 0.0;
+
+    const double shannon_entropy = log2(sum) - (weighted_log_sum / sum);
+    const double max_entropy     = log2((double)n);
+    const double norm            = CLIP3(0.0, 1.0, shannon_entropy / max_entropy);
+
+    const double avg    = sum / n;
+    const double aa     = avg * avg;
+    const double tt     = 0.5 * 0.5;
+    const double weight = aa / (aa + tt);
+
+    return norm * weight;
+}
 /*******************************************
 * computes and stores the variance of the passed 64x64 block (and subblocks, if required)
 *******************************************/
@@ -412,14 +440,27 @@ static void compute_b64_variance(SequenceControlSet* scs, PictureParentControlSe
                                           mean_of32x32_squared_values_blocks[3]) >>
         2;
 
+    // `--psy-bias` & `--balancing` Global
+    uint64_t sorted_16x16_block[16];
+    memcpy(&sorted_16x16_block, mean_of_16x16_blocks, sizeof(uint64_t) * 16);
+    qsort(&sorted_16x16_block, 16, sizeof(uint64_t), balancing_comp_uint64);
+    pcs->balancing_luminance[b64_idx] = (double)(sorted_16x16_block[0] +
+                                                 sorted_16x16_block[1] +
+                                                 sorted_16x16_block[2] +
+                                                 sorted_16x16_block[3]) / (4 << (VARIANCE_PRECISION >> 1));
+
     double* sb_var = pcs->variance[b64_idx];
-    if (scs->allintra || scs->static_config.aq_mode == 1 || scs->static_config.variance_octile) {
+    if (scs->allintra || scs->static_config.aq_mode == 1 || scs->static_config.variance_octile ||
+        scs->static_config.lineart_psy_bias >= 1 || scs->static_config.texture_psy_bias >= 1 || scs->static_config.balancing_bias) {
         // 8x8 variances
         for (int blk_8x8_idx = 0, me_pu_idx = ME_TIER_ZERO_PU_8x8_0; blk_8x8_idx < 64; blk_8x8_idx++, me_pu_idx++) {
             sb_var[me_pu_idx] = (double)(mean_of_8x8_squared_values_blocks[blk_8x8_idx] -
                                          (mean_of8x8_blocks[blk_8x8_idx] * mean_of8x8_blocks[blk_8x8_idx])) /
                 (1 << VARIANCE_PRECISION);
         }
+
+        // `--psy-bias` & `--balancing` Global
+        pcs->balancing_variance_entropy_raw[b64_idx] = balancing_normalized_entropy(&sb_var[ME_TIER_ZERO_PU_8x8_0], 64);
 
         // 16x16 variances
         for (int blk_16x16_idx = 0, me_pu_idx = ME_TIER_ZERO_PU_16x16_0; blk_16x16_idx < 16;
@@ -619,6 +660,32 @@ static void compute_picture_spatial_statistics(SequenceControlSet* scs, PictureP
     }
 
     pcs->pic_avg_variance = (uint16_t)(pic_tot_variance / b64_total_count);
+
+    const uint32_t picture_sb_width  = (uint32_t)((pcs->aligned_width + scs->sb_size - 1) / scs->sb_size);
+    const uint32_t picture_sb_height = (uint32_t)((pcs->aligned_height + scs->sb_size - 1) / scs->sb_size);
+    for (uint32_t sb_y = 0; sb_y < picture_sb_height; ++sb_y) {
+        for (uint32_t sb_x = 0; sb_x < picture_sb_width; ++sb_x) {
+            const uint32_t top_left_index     = (AOMMAX(sb_y, 1) - 1)                     * picture_sb_width + (AOMMAX(sb_x, 1) - 1);
+            const uint32_t top_index          = (AOMMAX(sb_y, 1) - 1)                     * picture_sb_width + sb_x;
+            const uint32_t top_right_index    = (AOMMAX(sb_y, 1) - 1)                     * picture_sb_width + (AOMMIN(sb_x + 1, picture_sb_width - 1));
+            const uint32_t left_index         = sb_y                                      * picture_sb_width + (AOMMAX(sb_x, 1) - 1);
+            const uint32_t index              = sb_y                                      * picture_sb_width + sb_x;
+            const uint32_t right_index        = sb_y                                      * picture_sb_width + (AOMMIN(sb_x + 1, picture_sb_width - 1));
+            const uint32_t bottom_left_index  = (AOMMIN(sb_y + 1, picture_sb_height - 1)) * picture_sb_width + (AOMMAX(sb_x, 1) - 1);
+            const uint32_t bottom_index       = (AOMMIN(sb_y + 1, picture_sb_height - 1)) * picture_sb_width + sb_x;
+            const uint32_t bottom_right_index = (AOMMIN(sb_y + 1, picture_sb_height - 1)) * picture_sb_width + (AOMMIN(sb_x + 1, picture_sb_width - 1));
+            const double sum = pcs->balancing_variance_entropy_raw[top_left_index]     +
+                               pcs->balancing_variance_entropy_raw[top_right_index]    +
+                               pcs->balancing_variance_entropy_raw[bottom_left_index]  +
+                               pcs->balancing_variance_entropy_raw[bottom_right_index] +
+                               pcs->balancing_variance_entropy_raw[top_index]    * 2   +
+                               pcs->balancing_variance_entropy_raw[left_index]   * 2   +
+                               pcs->balancing_variance_entropy_raw[right_index]  * 2   +
+                               pcs->balancing_variance_entropy_raw[bottom_index] * 2   +
+                               pcs->balancing_variance_entropy_raw[index]        * 4;
+            pcs->balancing_variance_entropy[index] = sum / 16;
+        }
+    }
 
     return;
 }
