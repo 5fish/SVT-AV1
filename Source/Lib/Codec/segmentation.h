@@ -19,6 +19,8 @@
 #include "rc_process.h"
 #include "utility.h"
 
+double get_variance_for_cu(const BlockSize bsize, const int org_x, const int org_y, double* variance_ptr);
+
 void svt_aom_apply_segmentation_based_quantization(PictureControlSet* pcs, SuperBlock* sb_ptr, BlkStruct* blk_ptr,
                                                    const BlockSize bsize, const int org_x, const int org_y);
 
