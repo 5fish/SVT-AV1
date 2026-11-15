@@ -20,67 +20,79 @@
 #endif
 #include "deblocking_filter.h"
 
-static double get_variance_for_cu(const BlockSize bsize, const int org_x, const int org_y, double* variance_ptr) {
-    int index0, index1;
+double get_variance_for_cu(const BlockSize bsize, const int org_x, const int org_y, double* variance_ptr) {
+    int start_index;
     //Assumes max CU size is 64
     switch (bsize) {
     case BLOCK_4X4:
     case BLOCK_4X8:
     case BLOCK_8X4:
     case BLOCK_8X8:
-        index0 = index1 = ME_TIER_ZERO_PU_8x8_0 + ((org_x >> 3) + org_y);
-        break;
-
-    case BLOCK_8X16:
-        index0 = ME_TIER_ZERO_PU_8x8_0 + ((org_x >> 3) + org_y);
-        index1 = index0 + 1;
-        break;
+        start_index = ME_TIER_ZERO_PU_8x8_0 + ((org_x >> 3) + (org_y >> 3 << 3));
+        return variance_ptr[start_index];
 
     case BLOCK_16X8:
-        index0 = ME_TIER_ZERO_PU_8x8_0 + ((org_x >> 3) + org_y);
-        index1 = index0 + org_y;
-        break;
-
-    case BLOCK_4X16:
     case BLOCK_16X4:
-    case BLOCK_16X16:
-        index0 = index1 = ME_TIER_ZERO_PU_16x16_0 + ((org_x >> 4) + (org_y >> 2));
-        break;
+        start_index = ME_TIER_ZERO_PU_8x8_0 + ((org_x >> 3) + (org_y >> 3 << 3));
+        return (variance_ptr[start_index] + variance_ptr[start_index + 1]) / 2;
 
-    case BLOCK_16X32:
-        index0 = ME_TIER_ZERO_PU_16x16_0 + ((org_x >> 4) + (org_y >> 2));
-        index1 = index0 + 1;
-        break;
+    case BLOCK_32X8:
+        start_index = ME_TIER_ZERO_PU_8x8_0 + ((org_x >> 3) + (org_y >> 3 << 3));
+        return (variance_ptr[start_index] + variance_ptr[start_index + 1] +
+                variance_ptr[start_index + 2] + variance_ptr[start_index + 3]) / 4;
 
-    case BLOCK_32X16:
-        index0 = ME_TIER_ZERO_PU_16x16_0 + ((org_x >> 4) + (org_y >> 2));
-        index1 = index0 + (org_y >> 2);
-        break;
+    case BLOCK_8X16:
+    case BLOCK_4X16:
+        start_index = ME_TIER_ZERO_PU_8x8_0 + ((org_x >> 3) + (org_y >> 3 << 3));
+        return (variance_ptr[start_index] + variance_ptr[start_index + 8]) / 2;
 
     case BLOCK_8X32:
-    case BLOCK_32X8:
-    case BLOCK_32X32:
-        index0 = index1 = ME_TIER_ZERO_PU_32x32_0 + ((org_x >> 5) + (org_y >> 4));
-        break;
+        start_index = ME_TIER_ZERO_PU_8x8_0 + ((org_x >> 3) + (org_y >> 3 << 3));
+        return (variance_ptr[start_index] + variance_ptr[start_index + 8] +
+                variance_ptr[start_index + 16] + variance_ptr[start_index + 24]) / 4;
 
-    case BLOCK_32X64:
-        index0 = ME_TIER_ZERO_PU_32x32_0 + ((org_x >> 5) + (org_y >> 4));
-        index1 = index0 + 1;
-        break;
+
+    case BLOCK_16X16:
+        start_index = ME_TIER_ZERO_PU_16x16_0 + ((org_x >> 4) + (org_y >> 4 << 2));
+        return variance_ptr[start_index];
+
+    case BLOCK_32X16:
+        start_index = ME_TIER_ZERO_PU_16x16_0 + ((org_x >> 4) + (org_y >> 4 << 2));
+        return (variance_ptr[start_index] + variance_ptr[start_index + 1]) / 2;
+
+    case BLOCK_64X16:
+        start_index = ME_TIER_ZERO_PU_16x16_0 + ((org_x >> 4) + (org_y >> 4 << 2));
+        return (variance_ptr[start_index] + variance_ptr[start_index + 1] +
+                variance_ptr[start_index + 2] + variance_ptr[start_index + 3]) / 4;
+
+    case BLOCK_16X32:
+        start_index = ME_TIER_ZERO_PU_16x16_0 + ((org_x >> 4) + (org_y >> 4 << 2));
+        return (variance_ptr[start_index] + variance_ptr[start_index + 4]) / 2;
+
+    case BLOCK_16X64:
+        start_index = ME_TIER_ZERO_PU_16x16_0 + ((org_x >> 4) + (org_y >> 4 << 2));
+        return (variance_ptr[start_index] + variance_ptr[start_index + 4] +
+                variance_ptr[start_index + 8] + variance_ptr[start_index + 12]) / 4;
+
+
+    case BLOCK_32X32:
+        start_index = ME_TIER_ZERO_PU_32x32_0 + ((org_x >> 5) + (org_y >> 5 << 1));
+        return variance_ptr[start_index];
 
     case BLOCK_64X32:
-        index0 = ME_TIER_ZERO_PU_32x32_0 + ((org_x >> 5) + (org_y >> 4));
-        index1 = index0 + (org_y >> 4);
-        break;
+        start_index = ME_TIER_ZERO_PU_32x32_0 + ((org_x >> 5) + (org_y >> 5 << 1));
+        return (variance_ptr[start_index] + variance_ptr[start_index + 1]) / 2;
+
+    case BLOCK_32X64:
+        start_index = ME_TIER_ZERO_PU_32x32_0 + ((org_x >> 5) + (org_y >> 5 << 1));
+        return (variance_ptr[start_index] + variance_ptr[start_index + 2]) / 2;
+
 
     case BLOCK_64X64:
-    case BLOCK_16X64:
-    case BLOCK_64X16:
     default:
-        index0 = index1 = 0;
-        break;
+        start_index = ME_TIER_ZERO_PU_64x64;
+        return variance_ptr[start_index];
     }
-    return (variance_ptr[index0] + variance_ptr[index1]) / 2;
 }
 
 // org_x/y are the block location with respect to current SB origin
