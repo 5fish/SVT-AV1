@@ -300,6 +300,8 @@ uint8_t svt_aom_set_tpl_group(PictureParentControlSet* pcs, uint8_t tpl_group_le
         tpl_ctrls->r0_adjust_factor *= 1.25;
         tpl_ctrls->r0_adjust_factor = MIN(3, tpl_ctrls->r0_adjust_factor);
     }
+    if (pcs->scs->static_config.balancing_bias)
+        tpl_ctrls->r0_adjust_factor = 0.0;
     memcpy(&pcs->tpl_ctrls, tpl_ctrls, sizeof(TplControls));
     return tpl_ctrls->synth_blk_size;
 }
@@ -737,7 +739,12 @@ EbErrorType svt_aom_initial_rate_control_kernel_iter(void* context) {
             pcs->r0_qps            = 0;
             pcs->r0_delta_qp_md    = 0;
             pcs->r0_delta_qp_quant = 0;
-
+        // `--balancing` RC
+        } else if (scs->static_config.balancing_bias) {
+            pcs->r0_gen            = 1;
+            pcs->r0_qps            = 1;
+            pcs->r0_delta_qp_md    = 1;
+            pcs->r0_delta_qp_quant = 1;
         } else {
             // When another delta-QP modulator (e.g., Variance Boost) is active alongside TPL,
             // r0_delta_qp_quant has no effect and is assumed equal to r0_delta_qp_md
