@@ -423,21 +423,6 @@ static void compute_b64_variance(SequenceControlSet* scs, PictureParentControlSe
                                                  sorted_16x16_block[2] +
                                                  sorted_16x16_block[3]) / (4 << (VARIANCE_PRECISION >> 1));
 
-    uint64_t mean_of_16x16_block = 0;
-    for (int i = 0; i < 16; i++)
-        mean_of_16x16_block      += sorted_16x16_block[i];
-    const double shifted_mean_of_16x16_block = (double)mean_of_16x16_block / (16 << (VARIANCE_PRECISION >> 1));
-
-    double shifted_mean_of_squared_of_16x16_block = 0;
-    for (int i = 0; i < 16; i++) {
-        const double shifted_16x16_block          = (double)sorted_16x16_block[i] / (1 << (VARIANCE_PRECISION >> 1));
-        shifted_mean_of_squared_of_16x16_block    += shifted_16x16_block * shifted_16x16_block;
-    }
-    shifted_mean_of_squared_of_16x16_block        /= 16;
-
-    pcs->balancing_variance[b64_idx] = AOMMAX(shifted_mean_of_squared_of_16x16_block -
-                                              shifted_mean_of_16x16_block * shifted_mean_of_16x16_block, 0.0);
-
     double* sb_var = pcs->variance[b64_idx];
     if (scs->allintra || scs->static_config.aq_mode == 1 || scs->static_config.variance_octile) {
         // 8x8 variances

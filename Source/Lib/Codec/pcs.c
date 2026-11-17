@@ -1195,8 +1195,6 @@ static void picture_parent_control_set_dctor(EbPtr ptr) {
     // `--psy-bias` & `--balancing` Global
     if (obj->balancing_luminance)
         EB_FREE_ARRAY(obj->balancing_luminance);
-    if (obj->balancing_variance)
-        EB_FREE_ARRAY(obj->balancing_variance);
 }
 
 /*
@@ -1405,7 +1403,6 @@ static EbErrorType picture_parent_control_set_ctor(PictureParentControlSet* obje
     object_ptr->balancing_noise_level = 0;
     if (init_data_ptr->calculate_variance) {
         EB_MALLOC_ARRAY(object_ptr->balancing_luminance, object_ptr->b64_total_count);
-        EB_MALLOC_ARRAY(object_ptr->balancing_variance, object_ptr->b64_total_count);
     }
 
     return return_error;

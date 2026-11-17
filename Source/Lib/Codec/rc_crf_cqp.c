@@ -256,7 +256,8 @@ static int crf_qindex_calc(PictureControlSet* pcs, RATE_CONTROL* rc, int qindex)
             ppcs->r0 /= ppcs->tpl_ctrls.r0_adjust_factor;
         }
         // Scale r0 based on the GOP structure
-        ppcs->r0 /= svt_av1_tpl_hl_islice_div_factor[hierarchical_levels];
+        if (!scs->static_config.balancing_bias)
+            ppcs->r0 /= svt_av1_tpl_hl_islice_div_factor[hierarchical_levels];
 
         // when frames_to_key not available, i.e. in 1 pass encoding
         rc->kf_boost  = svt_av1_get_cqp_kf_boost_from_r0(ppcs->r0, -1, scs->input_resolution);
@@ -306,7 +307,13 @@ static int crf_qindex_calc(PictureControlSet* pcs, RATE_CONTROL* rc, int qindex)
             weight = MIN(weight + 0.1, 1);
         }
 
-        double qstep_ratio = sqrt(ppcs->r0) * weight * (1.000 + scs->static_config.qp_scale_compress_strength * 0.125);
+        // `--balancing` RC
+        double qstep_ratio;
+        if ((int8_t)pcs->temporal_layer_index >= AOMMAX(1, (int8_t)pcs->ppcs->hierarchical_levels + scs->static_config.balancing_r0_dampening_layer))
+            qstep_ratio = sqrt(sqrt(ppcs->r0));
+        else
+            qstep_ratio = sqrt(ppcs->r0);
+        qstep_ratio *= weight * (1.000 + scs->static_config.qp_scale_compress_strength * 0.125);
         if (scs->static_config.qp_scale_compress_strength > 0.0) {
             // clamp qstep_ratio so it doesn't get past the weight value
             qstep_ratio = MIN(weight, qstep_ratio);
