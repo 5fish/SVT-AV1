@@ -1493,6 +1493,13 @@ typedef struct EbSvtAv1EncConfiguration {
     // `--psy-bias` & `--balancing` MD Quant
     int32_t psy_bias_sharpness_rounding;
     int32_t psy_bias_sharpness_zbin;
+    // `--dlf-bias`
+    int8_t dlf_bias_max_dlf[2];
+    int8_t dlf_bias_min_dlf[2];
+    int8_t dlf_sharpness;
+    // `--cdef-bias`
+    int8_t cdef_bias_max_cdef[4];
+    int8_t cdef_damping;
 } EbSvtAv1EncConfiguration;
 
 /**

@@ -991,6 +991,9 @@ void finish_cdef_search(PictureControlSet* pcs) {
         frm_hdr->cdef_params.cdef_y_strength[0]  = pred_y;
         frm_hdr->cdef_params.cdef_uv_strength[0] = pred_uv;
         frm_hdr->cdef_params.cdef_damping        = CDEF_DAMPING_FROM_QP(frm_hdr->quantization_params.base_q_idx);
+        // `--cdef-bias`
+        if (pcs->scs->static_config.cdef_damping != -2)
+            frm_hdr->cdef_params.cdef_damping    = pcs->scs->static_config.cdef_damping;
         // nb_cdef_strengths==1 -> apply uses strength index 0 for every SB; no per-SB cdef_strength
         // propagation needed.
         return;
@@ -1013,6 +1016,9 @@ void finish_cdef_search(PictureControlSet* pcs) {
         frm_hdr->cdef_params.cdef_uv_strength[0] = cdef_search_ctrls->pred_uv_f;
     }
     frm_hdr->cdef_params.cdef_damping = CDEF_DAMPING_FROM_QP(frm_hdr->quantization_params.base_q_idx);
+    // `--cdef-bias`
+    if (pcs->scs->static_config.cdef_damping != -2)
+        frm_hdr->cdef_params.cdef_damping = pcs->scs->static_config.cdef_damping;
 
     if (cdef_search_ctrls->use_reference_cdef_fs) {
         // nb_cdef_strengths==1 -> apply uses strength index 0 for every SB; no per-SB cdef_strength
@@ -1210,4 +1216,7 @@ void finish_cdef_search(PictureControlSet* pcs) {
     }
 
     frm_hdr->cdef_params.cdef_damping = CDEF_DAMPING_FROM_QP(frm_hdr->quantization_params.base_q_idx);
+    // `--cdef-bias`
+    if (pcs->scs->static_config.cdef_damping != -2)
+        frm_hdr->cdef_params.cdef_damping = pcs->scs->static_config.cdef_damping;
 }
