@@ -427,7 +427,10 @@ static void cdef_seg_search(CdefContext* ctx, PictureControlSet* pcs, SequenceCo
     const int32_t       coeff_shift = AOMMAX(scs->static_config.encoder_bit_depth - 8, 0);
     const int32_t       nvfb        = (mi_rows + MI_SIZE_64X64 - 1) / MI_SIZE_64X64;
     const int32_t       nhfb        = (mi_cols + MI_SIZE_64X64 - 1) / MI_SIZE_64X64;
-    const int32_t       damping     = 3 + (frm_hdr->quantization_params.base_q_idx >> 6);
+    int32_t             damping     = 3 + (frm_hdr->quantization_params.base_q_idx >> 6);
+    // `--cdef-bias`
+    if (scs->static_config.cdef_damping != -2)
+        damping                     = scs->static_config.cdef_damping;
     const int32_t       num_planes  = 3;
     const bool          sb64        = scs->seq_header.sb_size == BLOCK_64X64;
     CdefList            dlist_local[MI_SIZE_128X128 * MI_SIZE_128X128];
@@ -718,6 +721,15 @@ static void cdef_seg_search(CdefContext* ctx, PictureControlSet* pcs, SequenceCo
                 default:
                     break;
                 }
+                // `--cdef-bias`
+                if (scs->static_config.cdef_bias_max_cdef[0] != -2)
+                    alt_cdef1 = scs->static_config.cdef_bias_max_cdef[0];
+                if (scs->static_config.cdef_bias_max_cdef[1] != -2)
+                    alt_cdef2 = scs->static_config.cdef_bias_max_cdef[1];
+                if (scs->static_config.cdef_bias_max_cdef[2] != -2)
+                    alt_cdef3 = scs->static_config.cdef_bias_max_cdef[2];
+                if (scs->static_config.cdef_bias_max_cdef[3] != -2)
+                    alt_cdef4 = scs->static_config.cdef_bias_max_cdef[3];
 
                 /* first cdef stage
                  * Perform the pri_filter strength search for the current sub_block
