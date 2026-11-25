@@ -115,8 +115,6 @@ For more information on valid values for specific keys, refer to the [EbEncSetti
 | **AcBias**                       | --ac-bias                        | [0.0-8.0]  | 1.0         | Sets the strength of the internal RD metric to bias toward high-frequency error (helps with texture preservation and film grain retention)           |
 | **TxBias**                       | --tx-bias                        | [0-3]      | 0           | Transform size/type bias mode [0: disabled, 1: full, 2: transform size only, 3: interpolation filter only]                                           |
 | **NoiseAdaptiveFiltering**       | --noise-adaptive-filtering       | [0-4]      | 2           | Controls noise detection which disables CDEF/restoration when noise level is high enough [0: off, 1: both CDEF and restoration noise-adaptive filtering are on, 2: default tune behavior, 3: noise-adaptive CDEF only, 4: noise-adaptive restoration only] |
-| **AltCDEF**                      | --enable-alt-cdef                | [0-3]      | 0           | Enable alternative CDEF biases                                                                                                                       |
-| **AltDLF**                       | --enable-alt-dlf                 | [0-3]      | 0           | Enable alternative DLF biases                                                                                                                        |
 | **UseFixedQIndexOffsets**        | --use-fixed-qindex-offsets       | [0-2]      | 0           | Overwrite the encoder default hierarchical layer based QP assignment and use fixed Q index offsets                                                   |
 | **KeyFrameQIndexOffset**         | --key-frame-qindex-offset        | [-64-63]   | 0           | Overwrite the encoder default keyframe Q index assignment                                                                                            |
 | **KeyFrameChromaQIndexOffset**   | --key-frame-chroma-qindex-offset | [-64-63]   | 0           | Overwrite the encoder default chroma keyframe Q index assignment                                                                                     |
@@ -713,6 +711,9 @@ Please check [README](../README.md#usage) for the recommended usage.
 | [md search] use better `pic_obmc_level` | ✕ | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | |
 | [md search] alternative tx search grouping | ✕ | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | |
 | [md search] `NEARESTMV` rate adjustment | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | |
+| [dlf] dlf optimisation | ✕ | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | See DLF and CDEF section below |
+| [cdef] cdef optimisation | ✕ | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | See DLF and CDEF section below |
+| [rest] `--enable-restoration 0` | ✕ | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | Can be overridden |
 | [fgs] `--photon-noise 200` | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | Can be overridden by applying FGS via any parameters or `--photon-noise 0` |
 
 <ins>To use `--lineart-psy-bias`</ins>, select a level based on how much effort you want to spend on lineart retention. Specifically:  
@@ -734,6 +735,10 @@ Please check [README](../README.md#usage) for the recommended usage.
 | [md search] alternative tx search grouping | ✕ | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | |
 | [md search] `NEARESTMV` rate adjustment | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | |
 | [md search] `GLOBALMV` bias | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | |
+| [dlf] DLF strategy | ✕ | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | See DLF and CDEF section below |
+| [dlf] high DLF strategy | ✕ | ✕ | ✕ | ✕ | ✕ | ✕ | ◯ | See DLF and CDEF section below |
+| [cdef] CDEF strategy | ✕ | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | See DLF and CDEF section below |
+| [rest] `--enable-restoration 0` | ✕ | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | Can be overridden |
 | [fgs] `--photon-noise 200` | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | Can be overridden by applying FGS via any parameters or `--photon-noise 0` |
 
 <ins>To use `--texture-psy-bias`</ins>, select a level based on how much effort you want to spend on texture retention. Specifically:  
@@ -759,6 +764,8 @@ These default changes apply regardless of `--psy-bias` used.
 | [md quant] `--chroma-qm-min 10` | Can be overridden |
 | [md quant] `--chroma-qm-max 15` | Can be overridden |
 | [md quant] `--sharpness 2` | Default from original -PSY implementation; Can be overridden |
+| [dlf] `--dlf-bias 2` | Can be overridden |
+| [cdef] `--cdef-bias 2` | Can be overridden |
 
 ### `--balancing-bias`
 
@@ -777,6 +784,53 @@ These default changes apply regardless of `--psy-bias` used.
 | [rc] `--enable-variance-boost 0` | Can be overridden |
 | [rc] `--low-q-taper 0` | |
 | [md search] `base_q_idx` based `--crf` threshold | |
+
+### DLF and CDEF
+
+| **Configuration file parameter** | **Command line** | **Range** | **Default** | **Description** |
+| :-- | :-- | :-- | :-- | :-- |
+| **DLFBias** | --dlf-bias | [0-3] | 2 | DLF bias uses a better algorithm to select DLF strength, while also applies a limit on how strong DLF can be. |
+| **DLFBiasMinDLF** | --dlf-bias-min-dlf | [0-63],[0-63] | Selected `--dlf-bias` level; See below | Min DLF strength for luma and chroma. |
+| **DLFBiasMaxDLF** | --dlf-bias-max-dlf | [0-63],[0-63] | Selected `--dlf-bias` level; See below | Max DLF strength for luma and chroma. |
+| **DLFSharpness** | --dlf-sharpness | [0-7] | `--sharpness` | Select a DLF sharpness. DLF strength and DLF sharpness together determine when a block edge is filtered, and by how much the filtering can change the sample values. This can be used without `--dlf-bias`. |
+| **CDEFBias** | --cdef-bias | [0-3] | 2 | CDEF bias uses a better algorithm to select CDEF strength, while also applies a limit on how strong CDEF can be. |
+| **CDEFBiasMaxCDEF** | --cdef-bias-max-cdef | [0-15],[0-3],[0-15],[0-3] | Selected `--cdef-bias` level; See below | Max CDEF strength for luma primary, luma secondary, chroma primary, chroma secondary. |
+| **CDEFDampingOffset** | --cdef-bias-damping-offset | [-4-8] | 0 | Offset CDEF damping decision. Damping is a native part of CDEF that limits CDEF effect, normally derived from each frame's `base_q_idx`. This settings applies an offset to the decision. This can be used without `--cdef-bias`. |
+
+| `--dlf-bias` level | `1` | `2` | `3` | Note |
+| :-- | :--: | :--: | :--: | :-- |
+| `--dlf-bias-max-dlf` | `10,2` | `8,2` | `6,0` | Can be overridden. |
+| `--dlf-bias-min-dlf` | `4,0` | `2,0` | `0,0` | Can be overridden. |
+
+| `--cdef-bias` level | `1` | `2` | `3` | Note |
+| :-- | :--: | :--: | :--: | :-- |
+| `--cdef-bias-max-cdef` | `4,1,2,0` | `4,0,2,0` | `1,0,0,0` | Can be overridden. |
+
+DLF is the biggest culprit to blur in dark areas, while CDEF is the biggest culprit to blur in bright areas.  
+When they are enabled, regardless of the `--crf` used, you'll always have the blur.  
+
+In high quality encoding, this blur is completely unacceptable, and for this reason, `--psy-bias` disables DLF and CDEF by default at `--crf [<= 20.00]`.  
+
+In mini encoding, as enc_dec creates more ringing and blocking which calls for DLF and CDEF to clean it up, and as enc_dec itself also starts to have issues with blur which makes the blur from DLF and CDEF becomes less significant, `--psy-bias` enables DLF and CDEF by default at `--crf [> 20.00]`.  
+When `--lineart-psy-bias [>= 2]` or `--texture-psy-bias [>= 2]` is in used, `--psy-bias` family automatically selects one of the `--dlf-bias` and `--cdef-bias` value depending on the `--crf` you use for the encode:  
+
+| `--crf` range | **Parameters** | Note |
+| :-- | :-- | :-- |
+| `--crf [<= 20.00]` | `--enable-dlf 0 --enable-cdef 0` | Can be overridden |
+| `--crf (20.00 ~ 24.00]` | `--enable-dlf 1 --dlf-bias 3 --enable-cdef 1 --cdef-bias 3` | Can be overridden |
+| `--crf (24.00 ~ 28.00]` | `--enable-dlf 1 --dlf-bias 2 --enable-cdef 1 --cdef-bias 2` | Can be overridden |
+| `--crf [> 28.00]` | `--enable-dlf 1 --dlf-bias 1 --enable-cdef 1 --cdef-bias 1` | Can be overridden |
+
+However, there is a special case that needs special treatment.  
+Typically in clean sources, we'll want to set DLF and CDEF strength to as low as acceptable to reduce the blur.  
+However, when handling extremely noisy sources, DLF can come in very handly. In these cases we allow very high DLF strengths, and this is commonly called the high DLF strategy. The high DLF strategy is enabled by default at `--texture-psy-bias 7`:  
+
+| `--crf` range | **Parameters** | Note |
+| :-- | :-- | :-- |
+| `--crf [<= 16.00]` | `--enable-dlf 1 --dlf-bias 1 --dlf-bias-max-dlf 12,2 --dlf-bias-min-dlf 4,0` | Can be overridden |
+| `--crf (16.00 ~ 20.00]` | `--enable-dlf 1 --dlf-bias 1 --dlf-bias-max-dlf 16,2 --dlf-bias-min-dlf 8,0` | Can be overridden |
+| `--crf (20.00 ~ 24.00]` | `--enable-dlf 1 --dlf-bias 1 --dlf-bias-max-dlf 20,4 --dlf-bias-min-dlf 12,0` | Can be overridden |
+| `--crf [> 24.00]` | `--enable-dlf 1 --dlf-bias 1 --dlf-bias-max-dlf 24,4 --dlf-bias-min-dlf 16,2` | Can be overridden |
 
 ### `--crf-thr-offset`
 
