@@ -1507,6 +1507,13 @@ typedef struct EbSvtAv1EncConfiguration {
     double balancing_variance_entropy_beta_bias;
     double balancing_tpl_intra_mode_beta_bias;
     int8_t balancing_r0_dampening_layer;
+    // `--dlf-bias`
+    int8_t dlf_bias_max_dlf[2];
+    int8_t dlf_bias_min_dlf[2];
+    int8_t dlf_sharpness;
+    // `--cdef-bias`
+    int8_t cdef_bias_max_cdef[4];
+    int8_t cdef_damping;
 } EbSvtAv1EncConfiguration;
 
 /**
