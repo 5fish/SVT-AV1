@@ -4258,6 +4258,145 @@ static void set_param_based_on_input(SequenceControlSet* scs) {
             scs->static_config.texture_psy_bias >= 5 ? 4
                 : scs->static_config.texture_psy_bias >= 4 ? 2
                                                            : 1;
+    // `--dlf-bias`
+    if (scs->static_config.texture_psy_bias >= 7) {
+        if (scs->static_config.enable_dlf_flag == UINT8_DEFAULT)
+            scs->static_config.enable_dlf_flag = 1;
+        if (scs->static_config.alt_dlf == UINT8_DEFAULT)
+            scs->static_config.alt_dlf = 1;
+        if (get_extended_crf(&scs->static_config) <= 20.00) {
+            if (scs->static_config.dlf_bias_max_dlf[0] == DEFAULT)
+                scs->static_config.dlf_bias_max_dlf[0] = 12;
+            if (scs->static_config.dlf_bias_max_dlf[1] == DEFAULT)
+                scs->static_config.dlf_bias_max_dlf[1] = 2;
+            if (scs->static_config.dlf_bias_min_dlf[0] == DEFAULT)
+                scs->static_config.dlf_bias_min_dlf[0] = 4;
+            if (scs->static_config.dlf_bias_min_dlf[1] == DEFAULT)
+                scs->static_config.dlf_bias_min_dlf[1] = 0;
+        }
+        else if (get_extended_crf(&scs->static_config) <= 24.00) {
+            if (scs->static_config.dlf_bias_max_dlf[0] == DEFAULT)
+                scs->static_config.dlf_bias_max_dlf[0] = 16;
+            if (scs->static_config.dlf_bias_max_dlf[1] == DEFAULT)
+                scs->static_config.dlf_bias_max_dlf[1] = 2;
+            if (scs->static_config.dlf_bias_min_dlf[0] == DEFAULT)
+                scs->static_config.dlf_bias_min_dlf[0] = 8;
+            if (scs->static_config.dlf_bias_min_dlf[1] == DEFAULT)
+                scs->static_config.dlf_bias_min_dlf[1] = 0;
+        }
+        else if (get_extended_crf(&scs->static_config) <= 28.00) {
+            if (scs->static_config.dlf_bias_max_dlf[0] == DEFAULT)
+                scs->static_config.dlf_bias_max_dlf[0] = 20;
+            if (scs->static_config.dlf_bias_max_dlf[1] == DEFAULT)
+                scs->static_config.dlf_bias_max_dlf[1] = 4;
+            if (scs->static_config.dlf_bias_min_dlf[0] == DEFAULT)
+                scs->static_config.dlf_bias_min_dlf[0] = 12;
+            if (scs->static_config.dlf_bias_min_dlf[1] == DEFAULT)
+                scs->static_config.dlf_bias_min_dlf[1] = 0;
+        }
+        else {
+            if (scs->static_config.dlf_bias_max_dlf[0] == DEFAULT)
+                scs->static_config.dlf_bias_max_dlf[0] = 24;
+            if (scs->static_config.dlf_bias_max_dlf[1] == DEFAULT)
+                scs->static_config.dlf_bias_max_dlf[1] = 4;
+            if (scs->static_config.dlf_bias_min_dlf[0] == DEFAULT)
+                scs->static_config.dlf_bias_min_dlf[0] = 16;
+            if (scs->static_config.dlf_bias_min_dlf[1] == DEFAULT)
+                scs->static_config.dlf_bias_min_dlf[1] = 2;
+        }
+    }
+    else if (scs->static_config.lineart_psy_bias >= 2 || scs->static_config.texture_psy_bias >= 2) {
+        if (scs->static_config.enable_dlf_flag == UINT8_DEFAULT)
+            scs->static_config.enable_dlf_flag = 0;
+        if (get_extended_crf(&scs->static_config) <= 24.00) {
+            if (scs->static_config.enable_dlf_flag == UINT8_DEFAULT)
+                scs->static_config.enable_dlf_flag = 0;
+            if (scs->static_config.alt_dlf == UINT8_DEFAULT)
+                scs->static_config.alt_dlf = 3;
+        }
+        else if (get_extended_crf(&scs->static_config) <= 28.00) {
+            if (scs->static_config.enable_dlf_flag == UINT8_DEFAULT)
+                scs->static_config.enable_dlf_flag = 1;
+            if (scs->static_config.alt_dlf == UINT8_DEFAULT)
+                scs->static_config.alt_dlf = 3;
+        }
+        else if (get_extended_crf(&scs->static_config) <= 32.00) {
+            if (scs->static_config.enable_dlf_flag == UINT8_DEFAULT)
+                scs->static_config.enable_dlf_flag = 1;
+            if (scs->static_config.alt_dlf == UINT8_DEFAULT)
+                scs->static_config.alt_dlf = 2;
+        }
+        else {
+            if (scs->static_config.enable_dlf_flag == UINT8_DEFAULT)
+                scs->static_config.enable_dlf_flag = 1;
+            if (scs->static_config.alt_dlf == UINT8_DEFAULT)
+                scs->static_config.alt_dlf = 1;
+        }
+        for (uint8_t i = 0; i < 2; i++) {
+            if (scs->static_config.dlf_bias_max_dlf[i] == DEFAULT)
+                scs->static_config.dlf_bias_max_dlf[i] = -2;
+            if (scs->static_config.dlf_bias_min_dlf[i] == DEFAULT)
+                scs->static_config.dlf_bias_min_dlf[i] = -2;
+        }
+    }
+    else {
+        if (scs->static_config.enable_dlf_flag == UINT8_DEFAULT)
+            scs->static_config.enable_dlf_flag = 1;
+        if (scs->static_config.alt_dlf == UINT8_DEFAULT)
+            scs->static_config.alt_dlf = 2;
+        for (uint8_t i = 0; i < 2; i++) {
+            if (scs->static_config.dlf_bias_max_dlf[i] == DEFAULT)
+                scs->static_config.dlf_bias_max_dlf[i] = -2;
+            if (scs->static_config.dlf_bias_min_dlf[i] == DEFAULT)
+                scs->static_config.dlf_bias_min_dlf[i] = -2;
+        }
+    }
+    if (scs->static_config.dlf_sharpness == DEFAULT)
+        scs->static_config.dlf_sharpness = -2;
+    // `--cdef-bias`
+    if (scs->static_config.lineart_psy_bias >= 2 || scs->static_config.texture_psy_bias >= 2) {
+        if (get_extended_crf(&scs->static_config) <= 24.00) {
+            if (scs->static_config.cdef_level == DEFAULT)
+                scs->static_config.cdef_level = 0;
+            if (scs->static_config.alt_cdef == UINT8_DEFAULT)
+                scs->static_config.alt_cdef = 3;
+        }
+        else if (get_extended_crf(&scs->static_config) <= 28.00) {
+            if (scs->static_config.cdef_level == DEFAULT)
+                scs->static_config.cdef_level = 1;
+            if (scs->static_config.alt_cdef == UINT8_DEFAULT)
+                scs->static_config.alt_cdef = 3;
+        }
+        else if (get_extended_crf(&scs->static_config) <= 32.00) {
+            if (scs->static_config.cdef_level == DEFAULT)
+                scs->static_config.cdef_level = 1;
+            if (scs->static_config.alt_cdef == UINT8_DEFAULT)
+                scs->static_config.alt_cdef = 2;
+        }
+        else {
+            if (scs->static_config.cdef_level == DEFAULT)
+                scs->static_config.cdef_level = 1;
+            if (scs->static_config.alt_cdef == UINT8_DEFAULT)
+                scs->static_config.alt_cdef = 1;
+        }
+    }
+    else {
+        if (scs->static_config.cdef_level == DEFAULT)
+            scs->static_config.cdef_level = 1;
+        if (scs->static_config.alt_cdef == UINT8_DEFAULT)
+            scs->static_config.alt_cdef = 2;
+    }
+    for (uint8_t i = 0; i < 4; i++) {
+        if (scs->static_config.cdef_bias_max_cdef[i] == DEFAULT)
+            scs->static_config.cdef_bias_max_cdef[i] = -2;
+    }
+    if (scs->static_config.cdef_damping == DEFAULT)
+        scs->static_config.cdef_damping = -2;
+    // `--psy-bias` & `--balancing` Rest
+    if (scs->static_config.enable_restoration_filtering == DEFAULT)
+        scs->static_config.enable_restoration_filtering =
+            scs->static_config.lineart_psy_bias >= 2 || scs->static_config.texture_psy_bias >= 2 ? 0
+                                                                                                 : scs->static_config.enable_restoration_filtering;
     // `--psy-bias` & `--balancing` FGS
     if (scs->static_config.photon_noise_iso == UINT32_DEFAULT)
         scs->static_config.photon_noise_iso =
@@ -4459,7 +4598,7 @@ static void set_param_based_on_input(SequenceControlSet* scs) {
     }
     if (scs->static_config.cdef_level != 0 && scs->static_config.alt_cdef > 1 &&
         !(scs->static_config.pred_structure == LOW_DELAY)) {
-        SVT_WARN("CDEF level is set to 1, or full CDEF decision, when alt-cdef is >= 2\n");
+        // SVT_WARN("CDEF level is set to 1, or full CDEF decision, when alt-cdef is >= 2\n");
         scs->static_config.cdef_level = 1;
     }
     if (scs->static_config.alt_cdef && scs->static_config.cdef_scaling != 15) {
@@ -4468,7 +4607,7 @@ static void set_param_based_on_input(SequenceControlSet* scs) {
     }
     if (scs->static_config.enable_dlf_flag != 0 && scs->static_config.alt_dlf > 1 &&
         !(scs->static_config.pred_structure == LOW_DELAY)) {
-        SVT_WARN("DLF level is set to 1, or full DLF decision, when alt-dlf is >= 2\n");
+        // SVT_WARN("DLF level is set to 1, or full DLF decision, when alt-dlf is >= 2\n");
         scs->static_config.enable_dlf_flag = 3;
     }
     if (scs->static_config.max_tx_size == 32 && scs->static_config.qp >= 25 && scs->static_config.tune != 3) {
@@ -5449,6 +5588,13 @@ static void copy_api_from_app(SequenceControlSet* scs, EbSvtAv1EncConfiguration*
     scs->static_config.balancing_variance_entropy_beta_bias = config_struct->balancing_variance_entropy_beta_bias;
     scs->static_config.balancing_tpl_intra_mode_beta_bias   = config_struct->balancing_tpl_intra_mode_beta_bias;
     scs->static_config.balancing_r0_dampening_layer         = config_struct->balancing_r0_dampening_layer;
+    // `--dlf-bias`
+    memcpy(scs->static_config.dlf_bias_max_dlf, config_struct->dlf_bias_max_dlf, 2 * sizeof(int8_t));
+    memcpy(scs->static_config.dlf_bias_min_dlf, config_struct->dlf_bias_min_dlf, 2 * sizeof(int8_t));
+    scs->static_config.dlf_sharpness = config_struct->dlf_sharpness;
+    // `--cdef-bias`
+    memcpy(scs->static_config.cdef_bias_max_cdef, config_struct->cdef_bias_max_cdef, 4 * sizeof(int8_t));
+    scs->static_config.cdef_damping = config_struct->cdef_damping;
 
     // Override settings for Still IQ tune
     if (scs->static_config.tune == TUNE_IQ) {
