@@ -1299,6 +1299,23 @@ static INLINE int search_filter_level_facade(EbPictureBufferDesc* sd, // source
         default:
             break;
         }
+        // `--dlf-bias`
+        if (pcs->scs->static_config.dlf_bias_max_dlf[0] != -2)
+            alt_dlf_maxy = pcs->scs->static_config.dlf_bias_max_dlf[0];
+        if (pcs->scs->static_config.dlf_bias_max_dlf[1] != -2)
+            alt_dlf_maxuv = pcs->scs->static_config.dlf_bias_max_dlf[1];
+        if (pcs->scs->static_config.dlf_bias_min_dlf[0] != -2)
+            alt_dlf_miny = pcs->scs->static_config.dlf_bias_min_dlf[0];
+        if (pcs->scs->static_config.dlf_bias_min_dlf[1] != -2)
+            alt_dlf_minuv = pcs->scs->static_config.dlf_bias_min_dlf[1];
+        if (alt_dlf_maxy < alt_dlf_miny ||
+            alt_dlf_maxuv < alt_dlf_minuv) {
+            SVT_ERROR("dlf-bias-max-dlf is smaller than dlf-bias-min-dlf.\n");
+            SVT_ERROR("If you've set both parameters, make sure you set it correctly.\n");
+            SVT_ERROR("If you've only set one of them, it's likely that the other one is taking a default value. You can explicitly set it to what you want.\n");
+            exit(EB_ErrorBadParameter);
+        }
+
         return search_filter_level_alt_dlf(sd,
                                            temp_lf_recon_buffer,
                                            pcs,
@@ -1472,7 +1489,10 @@ EbErrorType svt_av1_pick_filter_level(EbPictureBufferDesc* srcBuffer, PictureCon
     FrameHeader*        frm_hdr = &pcs->ppcs->frm_hdr;
     (void)srcBuffer;
     struct LoopFilter* const lf            = &frm_hdr->loop_filter_params;
-    const int32_t            sharpness_val = CLIP3(0, 7, pcs->scs->static_config.sharpness);
+    int32_t                  sharpness_val = CLIP3(0, 7, pcs->scs->static_config.sharpness);
+    // `--dlf-bias`
+    if (pcs->scs->static_config.dlf_sharpness != -2)
+        sharpness_val                      = pcs->scs->static_config.dlf_sharpness;
 
     LpfPickMethod method = (LpfPickMethod)pcs->ppcs->dlf_ctrls.pick_method;
 
