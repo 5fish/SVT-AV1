@@ -1,4 +1,4 @@
-/*
+﻿/*
 * Copyright(c) 2019 Intel Corporation
 *
 * This source code is subject to the terms of the BSD 3-Clause Clear License and
@@ -270,8 +270,6 @@
 #define CDEF_SCALING_TOKEN "--cdef-scaling"
 #define AUTO_TILING_TOKEN "--auto-tiling"
 #define ZONES_TOKEN "--zones"
-#define ALT_CDEF_TOKEN "--enable-alt-cdef"
-#define ALT_DLF_TOKEN "--enable-alt-dlf"
 #define ENABLE_DAALA_TOKEN "--enable-daala"
 #define ENABLE_DAALA_RD_TOKEN "--enable-daala-rd"
 #define ENABLE_DAALA_FILTERING_TOKEN "--enable-daala-filtering"
@@ -296,6 +294,15 @@
 // `--psy-bias` & `--balancing` MD Quant
 #define PSY_BIAS_SHARPNESS_ROUNDING_TOKEN "--psy-bias-sharpness-rounding"
 #define PSY_BIAS_SHARPNESS_ZBIN_TOKEN "--psy-bias-sharpness-zbin"
+// `--dlf-bias`
+#define DLF_BIAS_TOKEN "--dlf-bias"
+#define DLF_BIAS_MAX_DLF_TOKEN "--dlf-bias-max-dlf"
+#define DLF_BIAS_MIN_DLF_TOKEN "--dlf-bias-min-dlf"
+#define DLF_SHARPNESS_TOKEN "--dlf-sharpness"
+// `--cdef-bias`
+#define CDEF_BIAS_TOKEN "--cdef-bias"
+#define CDEF_BIAS_MAX_CDEF_TOKEN "--cdef-bias-max-cdef"
+#define CDEF_DAMPING_TOKEN "--cdef-damping"
 
 static EbErrorType validate_error(EbErrorType err, const char* token, const char* value) {
     switch (err) {
@@ -1371,14 +1378,6 @@ ConfigDescription config_entry_psychovisual[] = {
      "Controls scaling of the CDEF strength computation, default is 15 (1x scaling) [1: minimum, 8: ~0.5x, 30: 2x]"},
     // Zones
     {ZONES_TOKEN, "CRF/CQP zones, format: start,end,quality;start,end,quality;..., default is no zones"},
-    // Alt CDEF
-    {ALT_CDEF_TOKEN,
-     "Enable alternative CDEF biases."
-     "Default is 0 [0-3]."},
-    // Alt DLF
-    {ALT_DLF_TOKEN,
-     "Enable alternative DLF biases."
-     "Default is 0 [0-3]."},
     {ENABLE_DAALA_TOKEN, "Enable Daala distortion metric, default is 0 [0-4]"},
     {ENABLE_DAALA_RD_TOKEN, "Enable Daala distortion in model RD curvfit, default is 0 [0-1]"},
     {ENABLE_DAALA_FILTERING_TOKEN, "Enable Daala distortion in filtering decisions, default is 0 [0-3]"},
@@ -1405,6 +1404,15 @@ ConfigDescription config_entry_psy_bias_balancing[] = {
     // `--psy-bias` & `--balancing` MD Quant
     {PSY_BIAS_SHARPNESS_ROUNDING_TOKEN, "Quantisation rounding factor"},
     {PSY_BIAS_SHARPNESS_ZBIN_TOKEN, "Quantisation zbin factor"},
+    // `--dlf-bias`
+    {DLF_BIAS_TOKEN, "DLF bias. Check `Docs/Parameters.md` in the encoder's repository for more information"},
+    {DLF_BIAS_MAX_DLF_TOKEN, "Max DLF strength for luma and chroma"},
+    {DLF_BIAS_MIN_DLF_TOKEN, "Min DLF strength for luma and chroma"},
+    {DLF_SHARPNESS_TOKEN, "DLF sharpness"},
+    // `--cdef-bias`
+    {CDEF_BIAS_TOKEN, "CDEF bias. Check `Docs/Parameters.md` in the encoder's repository for more information"},
+    {CDEF_BIAS_MAX_CDEF_TOKEN, "Max CDEF strength for luma primary, luma secondary, chroma primary, chroma secondary"},
+    {CDEF_DAMPING_TOKEN, "CDEF damping"},
 };
 
 ConfigEntry config_entry[] = {
@@ -1694,12 +1702,6 @@ ConfigEntry config_entry[] = {
     // Zones
     {ZONES_TOKEN, "Zones", set_cfg_quality_zones},
 
-    // Alt CDEF
-    {ALT_CDEF_TOKEN, "AltCDEF", set_cfg_generic_token},
-
-    // Alt DLF
-    {ALT_DLF_TOKEN, "AltDLF", set_cfg_generic_token},
-
     // Daala
     {ENABLE_DAALA_TOKEN, "EnableDaala", set_cfg_generic_token},
     {ENABLE_DAALA_RD_TOKEN, "EnableDaalaRd", set_cfg_generic_token},
@@ -1724,6 +1726,15 @@ ConfigEntry config_entry[] = {
     // `--psy-bias` & `--balancing` MD Quant
     {PSY_BIAS_SHARPNESS_ROUNDING_TOKEN, "PsyBiasSharpnessRounding", set_cfg_generic_token},
     {PSY_BIAS_SHARPNESS_ZBIN_TOKEN, "PsyBiasSharpnessZbin", set_cfg_generic_token},
+    // `--dlf-bias`
+    {DLF_BIAS_TOKEN, "DLFBias", set_cfg_generic_token},
+    {DLF_BIAS_MAX_DLF_TOKEN, "DLFBiasMaxDLF", set_cfg_generic_token},
+    {DLF_BIAS_MIN_DLF_TOKEN, "DLFBiasMinDLF", set_cfg_generic_token},
+    {DLF_SHARPNESS_TOKEN, "DLFSharpness", set_cfg_generic_token},
+    // `--cdef-bias`
+    {CDEF_BIAS_TOKEN, "CDEFBias", set_cfg_generic_token},
+    {CDEF_BIAS_MAX_CDEF_TOKEN, "CDEFBiasMaxCDEF", set_cfg_generic_token},
+    {CDEF_DAMPING_TOKEN, "CDEFDamping", set_cfg_generic_token},
 
     // Termination
     {NULL, NULL, NULL}};

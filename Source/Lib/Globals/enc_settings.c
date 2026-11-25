@@ -416,7 +416,7 @@ EbErrorType svt_av1_verify_settings(SequenceControlSet* scs) {
             "be recommended in a chunked encoding scenario.\n");
     }
 
-    if (config->enable_dlf_flag > 3) {
+    if (!(config->enable_dlf_flag >= 0 && config->enable_dlf_flag <= 3) && config->enable_dlf_flag != UINT8_DEFAULT) {
         SVT_ERROR("Invalid LoopFilterEnable. LoopFilterEnable must be [0 - 3]\n");
         return_error = EB_ErrorBadParameter;
     }
@@ -1241,13 +1241,13 @@ EbErrorType svt_av1_verify_settings(SequenceControlSet* scs) {
         return_error = EB_ErrorBadParameter;
     }
 
-    if (config->alt_cdef > 3) {
-        SVT_ERROR("enable-alt-cdef must be between 0 and 3\n");
+    if (config->alt_cdef > 3 && config->alt_cdef != UINT8_DEFAULT) {
+        SVT_ERROR("cdef-bias must be between 0 and 3\n");
         return_error = EB_ErrorBadParameter;
     }
 
-    if (config->alt_dlf > 3) {
-        SVT_ERROR("enable-alt-dlf must be between 0 and 3\n");
+    if (config->alt_dlf > 3 && config->alt_dlf != UINT8_DEFAULT) {
+        SVT_ERROR("dlf-bias must be between 0 and 3\n");
         return_error = EB_ErrorBadParameter;
     }
 
@@ -1299,6 +1299,18 @@ EbErrorType svt_av1_verify_settings(SequenceControlSet* scs) {
     if (!(config->psy_bias_sharpness_zbin >= 1 && config->psy_bias_sharpness_zbin <= 256) &&
         config->psy_bias_sharpness_zbin != DEFAULT && config->psy_bias_sharpness_zbin != -2) {
         SVT_ERROR("psy-bias-sharpness-zbin must be between 1 and 256\n");
+        return_error = EB_ErrorBadParameter;
+    }
+    // `--dlf-bias`
+    if (!(config->dlf_sharpness >= 0 && config->dlf_sharpness <= 7) &&
+        config->dlf_sharpness != DEFAULT && config->dlf_sharpness != -2) {
+        SVT_ERROR("dlf-sharpness must be between 0 and 7\n");
+        return_error = EB_ErrorBadParameter;
+    }
+    // `--cdef-bias`
+    if (!(config->cdef_damping >= 3 && config->cdef_damping <= 6) &&
+        config->cdef_damping != DEFAULT && config->cdef_damping != -2) {
+        SVT_ERROR("cdef-damping must be between 3 and 6\n");
         return_error = EB_ErrorBadParameter;
     }
 
@@ -1358,7 +1370,7 @@ EbErrorType svt_av1_set_default_params(EbSvtAv1EncConfiguration* config_ptr) {
     config_ptr->intra_refresh_type           = 2;
     config_ptr->hierarchical_levels          = HIERARCHICAL_LEVELS_AUTO;
     config_ptr->pred_structure               = RANDOM_ACCESS;
-    config_ptr->enable_dlf_flag              = 1;
+    config_ptr->enable_dlf_flag              = UINT8_DEFAULT;
     config_ptr->cdef_level                   = DEFAULT;
     config_ptr->enable_restoration_filtering = DEFAULT;
     config_ptr->enable_mfmv                  = DEFAULT;
@@ -1519,8 +1531,8 @@ EbErrorType svt_av1_set_default_params(EbSvtAv1EncConfiguration* config_ptr) {
     config_ptr->auto_tiling              = false;
     config_ptr->quality_zones            = NULL;
     config_ptr->num_zones                = 0;
-    config_ptr->alt_cdef                 = 0;
-    config_ptr->alt_dlf                  = 0;
+    config_ptr->alt_cdef                 = UINT8_DEFAULT;
+    config_ptr->alt_dlf                  = UINT8_DEFAULT;
     config_ptr->enable_daala             = 0;
     config_ptr->enable_daala_rd          = 0;
     config_ptr->enable_daala_filtering   = 0;
@@ -1546,6 +1558,18 @@ EbErrorType svt_av1_set_default_params(EbSvtAv1EncConfiguration* config_ptr) {
     // `--psy-bias` & `--balancing` MD Quant
     config_ptr->psy_bias_sharpness_rounding = DEFAULT;
     config_ptr->psy_bias_sharpness_zbin     = DEFAULT;
+    // `--dlf-bias`
+    config_ptr->dlf_bias_max_dlf[0]   = DEFAULT;
+    config_ptr->dlf_bias_max_dlf[1]   = DEFAULT;
+    config_ptr->dlf_bias_min_dlf[0]   = DEFAULT;
+    config_ptr->dlf_bias_min_dlf[1]   = DEFAULT;
+    config_ptr->dlf_sharpness         = DEFAULT;
+    // `--cdef-bias`
+    config_ptr->cdef_bias_max_cdef[0] = DEFAULT;
+    config_ptr->cdef_bias_max_cdef[1] = DEFAULT;
+    config_ptr->cdef_bias_max_cdef[2] = DEFAULT;
+    config_ptr->cdef_bias_max_cdef[3] = DEFAULT;
+    config_ptr->cdef_damping          = DEFAULT;
 
     return return_error;
 }
@@ -1667,7 +1691,7 @@ static const char* matrix_coefficients_to_str(EbMatrixCoefficients coeff) {
     return "unknown";
 }
 
-static double get_extended_crf(EbSvtAv1EncConfiguration* config_ptr) {
+double get_extended_crf(EbSvtAv1EncConfiguration* config_ptr) {
     if (config_ptr->balancing_crf != INVALID_BALANCING_CRF)
         return config_ptr->balancing_crf;
     else
@@ -2922,6 +2946,67 @@ static EbErrorType str_to_balancing_r0_beta_bias(const char *nptr, double *targe
     return EB_ErrorNone;
 }
 
+static EbErrorType str_to_dlf_bias_max_min_dlf(const char *nptr, int8_t *target) {
+    int8_t      dlf_bias_max_min_dlf[2];
+    EbErrorType return_error;
+
+    return_error = parse_list_int8(nptr, dlf_bias_max_min_dlf, 2);
+
+    if (return_error == EB_ErrorBadParameter) {
+        SVT_ERROR("dlf-bias-max-dlf and dlf-bias-min-dlf are specified in the format of strength_y,strength_uv\n");
+        return return_error;
+    }
+
+    if ((!(dlf_bias_max_min_dlf[0] >= 0 && dlf_bias_max_min_dlf[0] <= MAX_LOOP_FILTER) && dlf_bias_max_min_dlf[0] != DEFAULT && dlf_bias_max_min_dlf[0] != -2) ||
+        (!(dlf_bias_max_min_dlf[1] >= 0 && dlf_bias_max_min_dlf[1] <= MAX_LOOP_FILTER) && dlf_bias_max_min_dlf[1] != DEFAULT && dlf_bias_max_min_dlf[1] != -2)) {
+        SVT_ERROR("DLF strength must be between 0 and %u\n", MAX_LOOP_FILTER);
+        SVT_ERROR("dlf-bias-max-dlf and dlf-bias-min-dlf are specified in the format of strength_y,strength_uv\n");
+        return EB_ErrorBadParameter;
+    }
+
+    target[0] = dlf_bias_max_min_dlf[0];
+    target[1] = dlf_bias_max_min_dlf[1];
+
+    return EB_ErrorNone;
+}
+
+static EbErrorType str_to_cdef_bias_max_min_cdef(const char *nptr, int8_t *target) {
+    int8_t      cdef_bias_max_min_cdef[4];
+    EbErrorType return_error;
+
+    return_error = parse_list_int8(nptr, cdef_bias_max_min_cdef, 4);
+
+    if (return_error == EB_ErrorBadParameter) {
+        SVT_ERROR("cdef-bias-max-cdef are specified in the format of pri_strength_y,sec_strength_y,pri_strength_uv,sec_strength_uv\n");
+        return return_error;
+    }
+
+    if ((!(cdef_bias_max_min_cdef[0] >= 0 && cdef_bias_max_min_cdef[0] <= 15) && cdef_bias_max_min_cdef[0] != DEFAULT && cdef_bias_max_min_cdef[0] != -2) ||
+        (!(cdef_bias_max_min_cdef[2] >= 0 && cdef_bias_max_min_cdef[2] <= 15) && cdef_bias_max_min_cdef[2] != DEFAULT && cdef_bias_max_min_cdef[2] != -2)) {
+        SVT_ERROR("Primary CDEF strength must be between 0 and 15\n");
+        SVT_ERROR("cdef-bias-max-cdef are specified in the format of pri_strength_y,sec_strength_y,pri_strength_uv,sec_strength_uv\n");
+        return EB_ErrorBadParameter;
+    }
+    if ((cdef_bias_max_min_cdef[1] != 0 && cdef_bias_max_min_cdef[1] != 1 && cdef_bias_max_min_cdef[1] != 2 && cdef_bias_max_min_cdef[1] != 4 && cdef_bias_max_min_cdef[1] != DEFAULT && cdef_bias_max_min_cdef[1] != -2) ||
+        (cdef_bias_max_min_cdef[3] != 0 && cdef_bias_max_min_cdef[3] != 1 && cdef_bias_max_min_cdef[3] != 2 && cdef_bias_max_min_cdef[3] != 4 && cdef_bias_max_min_cdef[3] != DEFAULT && cdef_bias_max_min_cdef[3] != -2)) {
+        SVT_ERROR("Secondary CDEF strength must be either 0, 1, 2, or 4\n");
+        SVT_ERROR("cdef-bias-max-cdef are specified in the format of pri_strength_y,sec_strength_y,pri_strength_uv,sec_strength_uv\n");
+        return EB_ErrorBadParameter;
+    }
+
+    if (cdef_bias_max_min_cdef[1] == 4)
+        cdef_bias_max_min_cdef[1] = 3;
+    if (cdef_bias_max_min_cdef[3] == 4)
+        cdef_bias_max_min_cdef[3] = 3;
+
+    target[0] = cdef_bias_max_min_cdef[0];
+    target[1] = cdef_bias_max_min_cdef[1];
+    target[2] = cdef_bias_max_min_cdef[2];
+    target[3] = cdef_bias_max_min_cdef[3];
+
+    return EB_ErrorNone;
+}
+
 #if CONFIG_ENABLE_FAST_DECODE_3
 static EbErrorType enc_parse_parameter(EbSvtAv1EncConfiguration* config_struct, const char* name, const char* value) {
 #else
@@ -3165,6 +3250,15 @@ EB_API EbErrorType svt_av1_enc_parse_parameter(EbSvtAv1EncConfiguration* config_
     if (!strcmp(name, "balancing-tpl-intra-mode-beta-bias"))
         return str_to_balancing_r0_beta_bias(value, &config_struct->balancing_tpl_intra_mode_beta_bias);
 
+    // `--dlf-bias`
+    if (!strcmp(name, "dlf-bias-max-dlf"))
+        return str_to_dlf_bias_max_min_dlf(value, config_struct->dlf_bias_max_dlf);
+    if (!strcmp(name, "dlf-bias-min-dlf"))
+        return str_to_dlf_bias_max_min_dlf(value, config_struct->dlf_bias_min_dlf);
+    // `--cdef-bias`
+    if (!strcmp(name, "cdef-bias-max-cdef"))
+        return str_to_cdef_bias_max_min_cdef(value, config_struct->cdef_bias_max_cdef);
+
     // uint32_t fields
     const struct {
         const char* name;
@@ -3259,8 +3353,8 @@ EB_API EbErrorType svt_av1_enc_parse_parameter(EbSvtAv1EncConfiguration* config_
         {"complex-hvs", &config_struct->complex_hvs},
         {"noise-adaptive-filtering", &config_struct->noise_adaptive_filtering},
         {"cdef-scaling", &config_struct->cdef_scaling},
-        {"enable-alt-cdef", &config_struct->alt_cdef},
-        {"enable-alt-dlf", &config_struct->alt_dlf},
+        {"cdef-bias", &config_struct->alt_cdef},
+        {"dlf-bias", &config_struct->alt_dlf},
         {"enable-daala", &config_struct->enable_daala},
         {"enable-daala-rd", &config_struct->enable_daala_rd},
         {"enable-daala-filtering", &config_struct->enable_daala_filtering},
@@ -3378,6 +3472,10 @@ EB_API EbErrorType svt_av1_enc_parse_parameter(EbSvtAv1EncConfiguration* config_
         {"psy-bias-dynamic-mg", &config_struct->psy_bias_dynamic_mg},
         // `--psy-bias` & `--balancing` RC
         {"balancing-r0-dampening-layer", &config_struct->balancing_r0_dampening_layer},
+        // `--dlf-bias`
+        {"dlf-sharpness", &config_struct->dlf_sharpness},
+        // `--cdef-bias`
+        {"cdef-damping", &config_struct->cdef_damping},
     };
 
     const size_t int8_opts_size = sizeof(int8_opts) / sizeof(int8_opts[0]);
