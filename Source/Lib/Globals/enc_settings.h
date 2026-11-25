@@ -30,4 +30,6 @@ EbErrorType svt_av1_verify_settings(struct SequenceControlSet* scs);
 
 EbErrorType svt_av1_set_default_params(EbSvtAv1EncConfiguration* config_ptr);
 
+double get_extended_crf(EbSvtAv1EncConfiguration* config_ptr);
+
 #endif // EbEncSettings_h
