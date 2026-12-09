@@ -711,6 +711,9 @@ Please check [README](../README.md#usage) for the recommended usage.
 | [md search] use better `pic_obmc_level` | ✕ | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | |
 | [md search] alternative tx search grouping | ✕ | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | |
 | [md search] `NEARESTMV` rate adjustment | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | |
+| [md search] inter mode bias | ✕ | ✕ | ◯ | ◯ | ◯ | ◯ | ◯ | |
+| [md search] no nic post mds0/1/2 `CAND_CLASS_1` class pruning | ✕ | ✕ | ◯ | ◯ | ◯ | ◯ | ◯ | |
+| [md search] no nic post mds0 `CAND_CLASS_2` class pruning | ✕ | ✕ | ◯ | ◯ | ◯ | ◯ | ◯ | |
 | [dlf] dlf optimisation | ✕ | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | See DLF and CDEF section below |
 | [cdef] cdef optimisation | ✕ | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | See DLF and CDEF section below |
 | [rest] `--enable-restoration 0` | ✕ | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | Can be overridden |
@@ -735,6 +738,10 @@ Please check [README](../README.md#usage) for the recommended usage.
 | [md search] alternative tx search grouping | ✕ | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | |
 | [md search] `NEARESTMV` rate adjustment | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | |
 | [md search] `GLOBALMV` bias | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | |
+| [md search] inter mode bias | ✕ | ✕ | ◯ | ◯ | ◯ | ◯ | ◯ | |
+| [md search] no nic post mds0/1/2 `CAND_CLASS_1` class pruning | ✕ | ✕ | ◯ | ◯ | ◯ | ◯ | ◯ | |
+| [md search] no nic post mds0 `CAND_CLASS_2` class pruning | ✕ | ✕ | ◯ | ◯ | ◯ | ◯ | ◯ | |
+| [md search] disable mds0 unipred bias | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | |
 | [dlf] DLF strategy | ✕ | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | See DLF and CDEF section below |
 | [dlf] high DLF strategy | ✕ | ✕ | ✕ | ✕ | ✕ | ✕ | ◯ | See DLF and CDEF section below |
 | [cdef] CDEF strategy | ✕ | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | See DLF and CDEF section below |
