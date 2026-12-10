@@ -1596,7 +1596,7 @@ EbErrorType svt_av1_set_default_params(EbSvtAv1EncConfiguration *config_ptr) {
     config_ptr->balancing_mg_dist_r0_bias         = pow(2, 3.5) - 1;
     config_ptr->balancing_noise_level_r0_bias     = pow(2, 1.5) - 1;
     config_ptr->balancing_luminance_beta_bias     = pow(2, 3) - 1;
-    config_ptr->balancing_variance_beta_bias      = pow(2, 2.5) - 1;
+    config_ptr->balancing_variance_entropy_beta_bias = pow(2, 3.5) - 1;
     config_ptr->balancing_tpl_intra_mode_beta_bias = pow(2, 3) - 1;
     config_ptr->balancing_luminance_lambda_bias   = DEFAULT;
     config_ptr->balancing_texture_lambda_bias     = DEFAULT;
@@ -1788,9 +1788,9 @@ void svt_av1_print_lib_params(SequenceControlSet *scs) {
             SVT_INFO("SVT [config]: balancing - mini-GOP dist r0 bias / noise level r0 bias \t: %.0f / %.0f\n",
                      config->balancing_mg_dist_r0_bias,
                      config->balancing_noise_level_r0_bias);
-            SVT_INFO("SVT [config]: balancing - luminance / variance / TPL intra mode beta bias \t: %.0f / %.0f / %.0f\n",
+            SVT_INFO("SVT [config]: balancing - luminance / entropy / intra mode beta bias \t: %.0f / %.0f / %.0f\n",
                      config->balancing_luminance_beta_bias,
-                     config->balancing_variance_beta_bias,
+                     config->balancing_variance_entropy_beta_bias,
                      config->balancing_tpl_intra_mode_beta_bias);
 
             if (config->balancing_r0_dampening_layer == 1)
@@ -3044,8 +3044,8 @@ EB_API EbErrorType svt_av1_enc_parse_parameter(EbSvtAv1EncConfiguration *config_
         return str_to_balancing_r0_beta_bias(value, &config_struct->balancing_noise_level_r0_bias);
     if (!strcmp(name, "balancing-luminance-beta-bias"))
         return str_to_balancing_r0_beta_bias(value, &config_struct->balancing_luminance_beta_bias);
-    if (!strcmp(name, "balancing-variance-beta-bias"))
-        return str_to_balancing_r0_beta_bias(value, &config_struct->balancing_variance_beta_bias);
+    if (!strcmp(name, "balancing-variance-entropy-beta-bias"))
+        return str_to_balancing_r0_beta_bias(value, &config_struct->balancing_variance_entropy_beta_bias);
     if (!strcmp(name, "balancing-tpl-intra-mode-beta-bias"))
         return str_to_balancing_r0_beta_bias(value, &config_struct->balancing_tpl_intra_mode_beta_bias);
 

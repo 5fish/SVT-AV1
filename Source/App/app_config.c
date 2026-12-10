@@ -266,7 +266,7 @@
 #define BALANCING_MG_DIST_R0_BIAS_TOKEN "--balancing-mg-dist-r0-bias"
 #define BALANCING_NOISE_LEVEL_R0_BIAS_TOKEN "--balancing-noise-level-r0-bias"
 #define BALANCING_LUMINANCE_BETA_BIAS_TOKEN "--balancing-luminance-beta-bias"
-#define BALANCING_VARIANCE_BETA_BIAS_TOKEN "--balancing-variance-beta-bias"
+#define BALANCING_VARIANCE_ENTROPY_BETA_BIAS_TOKEN "--balancing-variance-entropy-beta-bias"
 #define BALANCING_TPL_INTRA_MODE_BETA_BIAS_TOKEN "--balancing-tpl-intra-mode-beta-bias"
 #define BALANCING_LUMINANCE_LAMBDA_BIAS_TOKEN "--balancing-luminance-lambda-bias"
 #define BALANCING_TEXTURE_LAMBDA_BIAS_TOKEN "--balancing-texture-lambda-bias"
@@ -1576,7 +1576,7 @@ ConfigEntry config_entry_psy[] = {
      "[PSY] Balancing luminance beta bias 2.0 [0.0-8.0]",
      set_cfg_generic_token},
     {SINGLE_INPUT,
-     BALANCING_VARIANCE_BETA_BIAS_TOKEN,
+     BALANCING_VARIANCE_ENTROPY_BETA_BIAS_TOKEN,
      "[PSY] Balancing variance beta bias 0.0 [0.0-8.0]",
      set_cfg_generic_token},
     {SINGLE_INPUT,
@@ -1893,7 +1893,7 @@ ConfigEntry config_entry[] = {
     {SINGLE_INPUT, BALANCING_MG_DIST_R0_BIAS_TOKEN, "BalancingMGDistR0Bias", set_cfg_generic_token},
     {SINGLE_INPUT, BALANCING_NOISE_LEVEL_R0_BIAS_TOKEN, "BalancingNoiseLevelR0Bias", set_cfg_generic_token},
     {SINGLE_INPUT, BALANCING_LUMINANCE_BETA_BIAS_TOKEN, "BalancingLuminanceBetaBias", set_cfg_generic_token},
-    {SINGLE_INPUT, BALANCING_VARIANCE_BETA_BIAS_TOKEN, "BalancingVarianceBetaBias", set_cfg_generic_token},
+    {SINGLE_INPUT, BALANCING_VARIANCE_ENTROPY_BETA_BIAS_TOKEN, "BalancingVarianceBetaBias", set_cfg_generic_token},
     {SINGLE_INPUT, BALANCING_TPL_INTRA_MODE_BETA_BIAS_TOKEN, "BalancingTPLIntraModeBetaBias", set_cfg_generic_token},
     {SINGLE_INPUT, BALANCING_LUMINANCE_LAMBDA_BIAS_TOKEN, "BalancingLuminanceLambdaBias", set_cfg_generic_token},
     {SINGLE_INPUT, BALANCING_TEXTURE_LAMBDA_BIAS_TOKEN, "BalancingTextureLambdaBias", set_cfg_generic_token},

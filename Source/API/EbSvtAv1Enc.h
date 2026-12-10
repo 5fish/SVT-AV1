@@ -1260,7 +1260,7 @@ typedef struct EbSvtAv1EncConfiguration {
      * 0: disabled
      * Calculated from `--baluancing-variance-beta-bias` commandline parameter via `pow(2, "balancing-variance-beta-bias") - 1`
      */
-    double balancing_variance_beta_bias;
+    double balancing_variance_entropy_beta_bias;
     /**
      * @brief Enable balancing tpl intra mode beta bias
      * 0: disabled

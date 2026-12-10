@@ -1614,6 +1614,42 @@ static double get_sb_tpl_intra_mode_ratio(PictureParentControlSet *pcs, uint32_t
 
     return (double)intra_count / (sb_rows * sb_cols);
 }
+/**
+ * Computes Normalized Shannon Entropy in [0.0, 1.0] for an array of uint16_t.
+ * Returns 0.0 if n <= 1 or if all elements are zero.
+ */
+double balancing_normalized_entropy(const uint16_t *arr, size_t n) {
+    if (arr == NULL || n <= 1) {
+        return 0.0;
+    }
+
+    // Use uint64_t to prevent overflow (16 * 65535 = 1,048,560)
+    uint64_t sum = 0;
+    double weighted_log_sum = 0.0;
+
+    for (size_t i = 0; i < n; i++) {
+        uint16_t x = arr[i];
+        if (x > 0) { // Skip zeros since 0 * log2(0) = 0
+            sum += x;
+            weighted_log_sum += (double)x * log2((double)x);
+        }
+    }
+
+    if (sum == 0) {
+        return 0.0;
+    }
+
+    double total = (double)sum;
+    double shannon_entropy = log2(total) - (weighted_log_sum / total);
+    double max_entropy = log2((double)n); // For n = 16, this is exactly 4.0
+
+    double norm = shannon_entropy / max_entropy;
+
+    // Guard against tiny floating-point overshoot (e.g., 1.0000000000000002)
+    if (norm < 0.0) return 0.0;
+    if (norm > 1.0) return 1.0;
+    return norm;
+}
 void svt_aom_generate_r0beta(PictureParentControlSet *pcs) {
     Av1Common          *cm                    = pcs->av1_cm;
     SequenceControlSet *scs                   = pcs->scs;
@@ -1717,28 +1753,33 @@ void svt_aom_generate_r0beta(PictureParentControlSet *pcs) {
             double balancing_mc_dep_delta_sum = mc_dep_delta_sum;
             if (scs->static_config.balancing_q_bias) {
                 const uint32_t sb_index = sb_y * picture_sb_width + sb_x;
-                const double balancing_luminance_thr = 0x80;
-                const double balancing_luminance_max = 0xFF;
-                const double balancing_luminance_a   = balancing_luminance_thr * (balancing_luminance_max - pcs->balancing_luminance[sb_index]);
-                const double balancing_luminance_b   = pcs->balancing_luminance[sb_index] * (balancing_luminance_max - balancing_luminance_thr);
-                const double balancing_luminance_aa  = balancing_luminance_a * sqrt(balancing_luminance_a);
-                const double balancing_luminance_bb  = balancing_luminance_b * sqrt(balancing_luminance_b);
-                const double balancing_variance_thr = 0x10;
-                const double tpl_intra_mode_ratio        = get_sb_tpl_intra_mode_ratio(pcs, sb_index);
-                const double tpl_intra_mode_ratio_thr    = 0.5;
-                const double tpl_intra_mode_ratio_max    = 1.0;
-                const double balancing_tpl_intra_mode_a  = tpl_intra_mode_ratio_thr * (tpl_intra_mode_ratio_max - tpl_intra_mode_ratio);
-                const double balancing_tpl_intra_mode_b  = tpl_intra_mode_ratio * (tpl_intra_mode_ratio_max - tpl_intra_mode_ratio_thr);
-                const double balancing_tpl_intra_mode_aa = balancing_tpl_intra_mode_a * sqrt(balancing_tpl_intra_mode_a);
-                const double balancing_tpl_intra_mode_bb = balancing_tpl_intra_mode_b * sqrt(balancing_tpl_intra_mode_b);
+                const double balancing_luminance_thr   = 0x80;
+                const double balancing_luminance_max   = 0xFF;
+                const double balancing_luminance_a     = balancing_luminance_thr * (balancing_luminance_max - pcs->balancing_luminance[sb_index]);
+                const double balancing_luminance_b     = pcs->balancing_luminance[sb_index] * (balancing_luminance_max - balancing_luminance_thr);
+                const double balancing_luminance_aa    = balancing_luminance_a * sqrt(balancing_luminance_a);
+                const double balancing_luminance_bb    = balancing_luminance_b * sqrt(balancing_luminance_b);
+                const double balancing_luminance_apply = balancing_luminance_aa / (balancing_luminance_aa + balancing_luminance_bb);
+                const double balancing_variance_entropy_thr   = 0.6;
+                const double balancing_variance_entropy_max   = 1.0;
+                const double balancing_variance_entropy       = balancing_normalized_entropy(&pcs->variance[sb_index][ME_TIER_ZERO_PU_8x8_0], 64);
+                const double balancing_variance_entropy_a     = balancing_variance_entropy_thr * (balancing_variance_entropy_max - balancing_variance_entropy);
+                const double balancing_variance_entropy_b     = balancing_variance_entropy * (balancing_variance_entropy_max - balancing_variance_entropy_thr);
+                const double balancing_variance_entropy_aa    = balancing_variance_entropy_a * sqrt(balancing_variance_entropy_a);
+                const double balancing_variance_entropy_bb    = balancing_variance_entropy_b * sqrt(balancing_variance_entropy_b);
+                const double balancing_variance_entropy_apply = balancing_variance_entropy_bb / (balancing_variance_entropy_aa + balancing_variance_entropy_bb);
+                const double tpl_intra_mode_ratio           = get_sb_tpl_intra_mode_ratio(pcs, sb_index);
+                const double tpl_intra_mode_ratio_thr       = 0.5;
+                const double tpl_intra_mode_ratio_max       = 1.0;
+                const double balancing_tpl_intra_mode_a     = tpl_intra_mode_ratio_thr * (tpl_intra_mode_ratio_max - tpl_intra_mode_ratio);
+                const double balancing_tpl_intra_mode_b     = tpl_intra_mode_ratio * (tpl_intra_mode_ratio_max - tpl_intra_mode_ratio_thr);
+                const double balancing_tpl_intra_mode_aa    = balancing_tpl_intra_mode_a * sqrt(balancing_tpl_intra_mode_a);
+                const double balancing_tpl_intra_mode_bb    = balancing_tpl_intra_mode_b * sqrt(balancing_tpl_intra_mode_b);
+                const double balancing_tpl_intra_mode_apply = balancing_tpl_intra_mode_bb / (balancing_tpl_intra_mode_aa + balancing_tpl_intra_mode_bb);
                 const double balancing_beta_bias = (double)(recrf_dist_sum << 8) *
-                                                   AOMMAX(AOMMAX(scs->static_config.balancing_luminance_beta_bias *
-                                                                 balancing_luminance_aa / (balancing_luminance_aa + balancing_luminance_bb),
-                                                                 scs->static_config.balancing_variance_beta_bias *
-                                                                 (balancing_variance_thr * balancing_variance_thr) /
-                                                                 (balancing_variance_thr * balancing_variance_thr + pcs->balancing_variance[sb_index] * pcs->balancing_variance[sb_index])),
-                                                                 scs->static_config.balancing_tpl_intra_mode_beta_bias *
-                                                                 balancing_tpl_intra_mode_bb / (balancing_tpl_intra_mode_aa + balancing_tpl_intra_mode_bb));
+                                                   AOMMAX(AOMMAX(scs->static_config.balancing_luminance_beta_bias * balancing_luminance_apply,
+                                                                 scs->static_config.balancing_variance_entropy_beta_bias * balancing_variance_entropy_apply),
+                                                                 scs->static_config.balancing_tpl_intra_mode_beta_bias * balancing_tpl_intra_mode_apply);
                 balancing_mc_dep_delta_sum = AOMMAX(balancing_mc_dep_delta_sum,
                                                     AOMMAX(balancing_mean_mc_dep_delta_base_sum, balancing_beta_bias));
 
