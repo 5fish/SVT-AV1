@@ -4286,7 +4286,7 @@ static void set_param_based_on_input(SequenceControlSet *scs)
         scs->static_config.lineart_psy_bias >= 1.0           ||
         scs->static_config.texture_psy_bias >= 1.0           ||
         scs->static_config.balancing_luminance_beta_bias     ||
-        scs->static_config.balancing_variance_beta_bias      ||
+        scs->static_config.balancing_variance_entropy_beta_bias ||
         scs->static_config.balancing_luminance_lambda_bias   ||
         scs->static_config.balancing_texture_lambda_bias     ||
         scs->static_config.texture_ac_bias != scs->static_config.ac_bias ||
@@ -4593,7 +4593,7 @@ static void set_param_based_on_input(SequenceControlSet *scs)
         scs->static_config.lineart_psy_bias >= 1.0           ||
         scs->static_config.texture_psy_bias >= 1.0           ||
         scs->static_config.balancing_luminance_beta_bias     ||
-        scs->static_config.balancing_variance_beta_bias      ||
+        scs->static_config.balancing_variance_entropy_beta_bias ||
         scs->static_config.balancing_luminance_lambda_bias   ||
         scs->static_config.balancing_texture_lambda_bias     ||
         scs->static_config.texture_ac_bias != scs->static_config.ac_bias ||
@@ -4806,7 +4806,7 @@ static void copy_api_from_app(
     scs->static_config.balancing_noise_level_r0_bias = config_struct->balancing_noise_level_r0_bias;
     scs->static_config.balancing_mg_dist_r0_bias = config_struct->balancing_mg_dist_r0_bias;
     scs->static_config.balancing_luminance_beta_bias = config_struct->balancing_luminance_beta_bias;
-    scs->static_config.balancing_variance_beta_bias = config_struct->balancing_variance_beta_bias;
+    scs->static_config.balancing_variance_entropy_beta_bias = config_struct->balancing_variance_entropy_beta_bias;
     scs->static_config.balancing_tpl_intra_mode_beta_bias = config_struct->balancing_tpl_intra_mode_beta_bias;
     scs->static_config.balancing_luminance_lambda_bias = config_struct->balancing_luminance_lambda_bias;
     scs->static_config.balancing_texture_lambda_bias = config_struct->balancing_texture_lambda_bias;

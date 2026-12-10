@@ -2925,6 +2925,7 @@ static int32_t get_noise_level_thr(PictureParentControlSet *pcs, PictureDecision
                 fprintf(stderr, "\nSvt[info]: -------------------------------------------");
             }
             // fprintf(stderr, "\nSvt[info]: Noise level / frame %3llu / %5d", pcs->picture_number, pd_ctx->last_i_noise_levels_log1p_fp16[0]);
+            UNUSED(pd_ctx);
             fprintf(stderr, "\nSvt[info]: New noise level / frame %3llu / %5d", pcs->picture_number, pcs->noise_level);
         }
 
