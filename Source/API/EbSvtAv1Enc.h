@@ -1425,6 +1425,9 @@ typedef struct EbSvtAv1EncConfiguration {
     double balancing_variance_entropy_beta_bias;
     double balancing_tpl_intra_mode_beta_bias;
     int8_t balancing_r0_dampening_layer;
+    // `--psy-bias` & `--balancing` MD Quant
+    int32_t psy_bias_sharpness_rounding;
+    int32_t psy_bias_sharpness_zbin;
 
     // clang-format off
     /* Add 128 Byte Padding to Struct to avoid changing the size of the public configuration struct */
