@@ -124,9 +124,17 @@ void svt_av1_build_quantizer(PictureParentControlSet* pcs, EbBitDepth bit_depth,
             qzbin_factor     = CLIP3(1, 256, qzbin_factor);
             qrounding_factor = CLIP3(1, 256, qrounding_factor);
         }
+        // `--psy-bias` MD Quant
+        if (pcs->scs->static_config.psy_bias_sharpness_rounding != -2)
+            qrounding_factor = pcs->scs->static_config.psy_bias_sharpness_rounding;
+        if (pcs->scs->static_config.psy_bias_sharpness_zbin != -2)
+            qzbin_factor     = pcs->scs->static_config.psy_bias_sharpness_zbin;
 
         for (i = 0; i < 2; ++i) {
             int32_t qrounding_factor_fp = 64;
+            // `--psy-bias` MD Quant
+            if (pcs->scs->static_config.psy_bias_sharpness_rounding != -2)
+                qrounding_factor_fp     = pcs->scs->static_config.psy_bias_sharpness_rounding;
             quant_qtx                   = i == 0 ? svt_aom_dc_quant_qtx(q, y_dc_delta_q, bit_depth)
                                                  : svt_aom_ac_quant_qtx(q, 0, bit_depth);
             svt_aom_invert_quant(&quants->y_quant[q][i], &quants->y_quant_shift[q][i], quant_qtx);
@@ -182,9 +190,22 @@ void svt_av1_build_quantizer(PictureParentControlSet* pcs, EbBitDepth bit_depth,
 
 // Reduce the large number of quantizers to a smaller number of levels for which
 // different matrices may be defined
+#if defined(__has_c_attribute) && __has_c_attribute(maybe_unused)
+[[maybe_unused]]
+#endif
 static INLINE int aom_get_qmlevel(int qindex, int first, int last) {
     // mapping qindex(0, 255) to QM level(first, last)
     return CLIP3(first, last, first + (qindex * (last + 1 - first)) / QINDEX_RANGE);
+}
+
+// PSY: Utilize a sigmoidal curve to adjust the rate of change of qmlevel across qindexes.
+static INLINE double sigmoid_qm_func(int qindex) {
+    return 2 / (1 + exp(0.01 * qindex));
+}
+static INLINE int psy_get_qmlevel(int qindex, int first, int last, int psy_bias_qm_bias) {
+    // mapping qindex(0, 255) to QM level(first, last), temporary(?) fix to avoid crash using CLIP3.
+    return CLIP3(first, last, (int)rint(first + (pow((double)(qindex), sigmoid_qm_func(qindex)) * (last + 1 - first)) / pow(QINDEX_RANGE, sigmoid_qm_func(qindex))) +
+                              psy_bias_qm_bias);
 }
 
 // Polynomial to determine QM levels tuned for still images
@@ -342,6 +363,15 @@ static void svt_av1_qm_init(PictureParentControlSet* pcs) {
             0, QINDEX_RANGE - 1, base_qindex + pcs->frm_hdr.quantization_params.delta_q_ac[PLANE_U]);
         const int32_t qindex_v = CLIP3(
             0, QINDEX_RANGE - 1, base_qindex + pcs->frm_hdr.quantization_params.delta_q_ac[PLANE_V]);
+            
+        int psy_bias_qm_bias = 0;
+        if (pcs->scs->static_config.lineart_psy_bias >= 2 || pcs->scs->static_config.texture_psy_bias >= 2) {
+            if (pcs->temporal_layer_index == 0)
+                psy_bias_qm_bias = -1;
+
+            if (pcs->temporal_layer_index == pcs->hierarchical_levels)
+                psy_bias_qm_bias = 1;
+        }
 
         switch (pcs->scs->static_config.tune) {
         case TUNE_IQ:
@@ -359,11 +389,9 @@ static void svt_av1_qm_init(PictureParentControlSet* pcs) {
             break;
         }
         default:
-            pcs->frm_hdr.quantization_params.qm[PLANE_Y] = aom_get_qmlevel(base_qindex, min_qmlevel, max_qmlevel);
-            pcs->frm_hdr.quantization_params.qm[PLANE_U] = aom_get_qmlevel(
-                qindex_u, min_chroma_qmlevel, max_chroma_qmlevel);
-            pcs->frm_hdr.quantization_params.qm[PLANE_V] = aom_get_qmlevel(
-                qindex_v, min_chroma_qmlevel, max_chroma_qmlevel);
+            pcs->frm_hdr.quantization_params.qm[PLANE_Y] = psy_get_qmlevel(base_qindex, min_qmlevel, max_qmlevel, psy_bias_qm_bias);
+            pcs->frm_hdr.quantization_params.qm[PLANE_U] = psy_get_qmlevel(qindex_u, min_chroma_qmlevel, max_chroma_qmlevel, psy_bias_qm_bias);
+            pcs->frm_hdr.quantization_params.qm[PLANE_V] = psy_get_qmlevel(qindex_v, min_chroma_qmlevel, max_chroma_qmlevel, psy_bias_qm_bias);
             break;
         }
 #if DEBUG_QM_LEVEL
