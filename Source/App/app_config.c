@@ -245,6 +245,7 @@
 #define PSY_BIAS_INTER_MODE_BIAS_TOKEN "--psy-bias-inter-mode-bias"
 #define PSY_BIAS_QM_BIAS_TOKEN "--psy-bias-qm-bias"
 #define PSY_BIAS_SHARPNESS_ROUNDIND_TOKEN "--psy-bias-sharpness-rounding"
+#define PSY_BIAS_SHARPNESS_ZBIN_TOKEN "--psy-bias-sharpness-zbin"
 #define PSY_BIAS_OPTIMIZE_B_TOKEN "--psy-bias-optimize-b"
 #define TEXTURE_PSY_BIAS_OPTIMIZE_B_TOKEN "--texture-psy-bias-optimize-b"
 #define PSY_BIAS_DG_TOKEN "--psy-bias-dg"
@@ -1488,6 +1489,10 @@ ConfigEntry config_entry_psy[] = {
      "[PSY] Quantization rounding. [1-256]",
      set_cfg_generic_token},
     {SINGLE_INPUT,
+     PSY_BIAS_SHARPNESS_ZBIN_TOKEN,
+     "[PSY] Quantization zbin. [1-256]",
+     set_cfg_generic_token},
+    {SINGLE_INPUT,
      PSY_BIAS_OPTIMIZE_B_TOKEN,
      "[PSY] Optimize quantization using full distortion calculation. Slow. [-2,0-2,4]",
      set_cfg_generic_token},
@@ -1865,6 +1870,7 @@ ConfigEntry config_entry[] = {
     {SINGLE_INPUT, PSY_BIAS_INTER_MODE_BIAS_TOKEN, "PsyBiasInterModeBias", set_cfg_generic_token},
     {SINGLE_INPUT, PSY_BIAS_QM_BIAS_TOKEN, "PsyBiasQMBias", set_cfg_generic_token},
     {SINGLE_INPUT, PSY_BIAS_SHARPNESS_ROUNDIND_TOKEN, "PsyBiasSharpnessRounding", set_cfg_generic_token},
+    {SINGLE_INPUT, PSY_BIAS_SHARPNESS_ZBIN_TOKEN, "PsyBiasSharpnessZbin", set_cfg_generic_token},
     {SINGLE_INPUT, PSY_BIAS_OPTIMIZE_B_TOKEN, "PsyBiasOptimizeB", set_cfg_generic_token},
     {SINGLE_INPUT, TEXTURE_PSY_BIAS_OPTIMIZE_B_TOKEN, "TexturePsyBiasOptimizeB", set_cfg_generic_token},
     {SINGLE_INPUT, PSY_BIAS_DG_TOKEN, "PsyBiasDG", set_cfg_generic_token},

@@ -88,8 +88,6 @@ void svt_av1_build_quantizer(EbBitDepth bit_depth, int32_t y_dc_delta_q, int32_t
         int32_t qzbin_factor     = svt_aom_get_qzbin_factor(q, bit_depth);
         int32_t qrounding_factor = q == 0 ? 64 : 48;
         int32_t qrounding_factor_fp = pcs->scs->static_config.tune != 3 ? 64 : 48;
-        if (pcs->scs->static_config.psy_bias_sharpness_rounding != -2)
-            qrounding_factor_fp = pcs->scs->static_config.psy_bias_sharpness_rounding;
         int diff = q - pcs->frm_hdr.quantization_params.base_q_idx; // q-range diff based on current quantizer
         // Merged from mainline a1db947
         if ((pcs->scs->static_config.sharpness > 0 && diff < 0) || (pcs->scs->static_config.sharpness < 0 && diff > 0)) {
@@ -100,6 +98,12 @@ void svt_av1_build_quantizer(EbBitDepth bit_depth, int32_t y_dc_delta_q, int32_t
             qzbin_factor     = CLIP3(1, 256, qzbin_factor);
             qrounding_factor = CLIP3(1, 256, qrounding_factor);
         }
+        if (pcs->scs->static_config.psy_bias_sharpness_rounding != -2) {
+            qrounding_factor_fp = pcs->scs->static_config.psy_bias_sharpness_rounding;
+            qrounding_factor    = pcs->scs->static_config.psy_bias_sharpness_rounding;
+        }
+        if (pcs->scs->static_config.psy_bias_sharpness_zbin != -2)
+            qzbin_factor = pcs->scs->static_config.psy_bias_sharpness_zbin;
 
         for (i = 0; i < 2; ++i) {
             quant_qtx                   = i == 0 ? svt_aom_dc_quant_qtx(q, y_dc_delta_q, bit_depth)

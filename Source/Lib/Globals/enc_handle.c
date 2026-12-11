@@ -4039,6 +4039,8 @@ static void set_param_based_on_input(SequenceControlSet *scs)
         scs->static_config.sharpness = 2;
     if (scs->static_config.psy_bias_sharpness_rounding == DEFAULT)
         scs->static_config.psy_bias_sharpness_rounding = -2;
+    if (scs->static_config.psy_bias_sharpness_zbin == DEFAULT)
+        scs->static_config.psy_bias_sharpness_zbin = -2;
     if (scs->static_config.psy_bias_mds0_sad == UINT8_DEFAULT) {
         if (scs->static_config.lineart_psy_bias >= 2.0 || scs->static_config.texture_psy_bias >= 3.0)
             scs->static_config.psy_bias_mds0_sad = 1;
@@ -4838,6 +4840,7 @@ static void copy_api_from_app(
     scs->static_config.psy_bias_inter_mode_bias = config_struct->psy_bias_inter_mode_bias;
     scs->static_config.psy_bias_qm_bias = config_struct->psy_bias_qm_bias;
     scs->static_config.psy_bias_sharpness_rounding = config_struct->psy_bias_sharpness_rounding;
+    scs->static_config.psy_bias_sharpness_zbin = config_struct->psy_bias_sharpness_zbin;
     scs->static_config.psy_bias_optimize_b = config_struct->psy_bias_optimize_b;
     scs->static_config.texture_psy_bias_optimize_b = config_struct->texture_psy_bias_optimize_b;
     scs->static_config.psy_bias_dg = config_struct->psy_bias_dg;

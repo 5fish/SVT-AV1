@@ -1275,6 +1275,11 @@ EbErrorType svt_av1_verify_settings(SequenceControlSet *scs) {
         SVT_ERROR("Instance %u: psy-bias-sharpness-rounding must be between 1 and 256\n", channel_number + 1);
         return_error = EB_ErrorBadParameter;
     }
+    if (!(config->psy_bias_sharpness_zbin >= 1 && config->psy_bias_sharpness_zbin <= 256) &&
+        config->psy_bias_sharpness_zbin != DEFAULT && config->psy_bias_sharpness_zbin != -2) {
+        SVT_ERROR("Instance %u: psy-bias-sharpness-zbin must be between 1 and 256\n", channel_number + 1);
+        return_error = EB_ErrorBadParameter;
+    }
     if (!((config->psy_bias_optimize_b <= 4 && config->psy_bias_optimize_b >= 0) || config->psy_bias_optimize_b == -2 || config->psy_bias_optimize_b == INT8_DEFAULT)) {
         SVT_ERROR("Instance %u: psy-bias-optimize-b must be -2, between 0 and 2, or 4\n", channel_number + 1);
         return_error = EB_ErrorBadParameter;
@@ -1561,6 +1566,7 @@ EbErrorType svt_av1_set_default_params(EbSvtAv1EncConfiguration *config_ptr) {
     config_ptr->psy_bias_inter_mode_bias          = UINT8_DEFAULT;
     config_ptr->psy_bias_qm_bias                  = UINT8_DEFAULT;
     config_ptr->psy_bias_sharpness_rounding       = DEFAULT;
+    config_ptr->psy_bias_sharpness_zbin           = DEFAULT;
     config_ptr->psy_bias_optimize_b               = INT8_DEFAULT;
     config_ptr->texture_psy_bias_optimize_b       = INT8_DEFAULT;
     config_ptr->psy_bias_dg                       = INT8_DEFAULT;
@@ -3222,6 +3228,7 @@ EB_API EbErrorType svt_av1_enc_parse_parameter(EbSvtAv1EncConfiguration *config_
         {"enable-restoration", &config_struct->enable_restoration_filtering},
         {"enable-mfmv", &config_struct->enable_mfmv},
         {"psy-bias-sharpness-rounding", &config_struct->psy_bias_sharpness_rounding},
+        {"psy-bias-sharpness-zbin", &config_struct->psy_bias_sharpness_zbin},
         {"tile-rows", &config_struct->tile_rows},
         {"tile-columns", &config_struct->tile_columns},
         {"ss", &config_struct->target_socket},

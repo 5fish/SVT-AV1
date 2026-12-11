@@ -1159,6 +1159,7 @@ typedef struct EbSvtAv1EncConfiguration {
     uint8_t psy_bias_inter_mode_bias;
     uint8_t psy_bias_qm_bias;
     int32_t psy_bias_sharpness_rounding;
+    int32_t psy_bias_sharpness_zbin;
     int8_t psy_bias_optimize_b;
     int8_t texture_psy_bias_optimize_b;
     int8_t psy_bias_dg;
