@@ -3161,6 +3161,90 @@ static void lpd0_detector(PictureControlSet *pcs, ModeDecisionContext *md_ctx, u
     assert(IMPLIES(pcs->slice_type == I_SLICE, lpd0_ctrls->pd0_level != VERY_LIGHT_PD0));
 }
 
+static void balancing_future(PictureControlSet *pcs, EncDecContext *ed_ctx, ModeDecisionContext *md_ctx) {
+    SequenceControlSet *scs      = pcs->scs;
+    const uint16_t      sb_index = ed_ctx->md_ctx->sb_index;
+    const uint16_t      sb_addr  = ed_ctx->md_ctx->sb_index;
+    SuperBlock         *sb_ptr   = ed_ctx->md_ctx->sb_ptr;
+
+// #define BALANCING_DEBUG 1
+#ifdef BALANCING_DEBUG
+    const uint32_t picture_sb_width = (uint32_t)((pcs->ppcs->aligned_width + pcs->scs->sb_size - 1) / pcs->scs->sb_size);
+    const bool     print            = (pcs->picture_number == 0 || pcs->picture_number == 32 || pcs->picture_number == 62 || pcs->picture_number == 82) && md_ctx->sb_index >= 11 * picture_sb_width && md_ctx->sb_index < 12 * picture_sb_width;
+    if (print) fprintf(stderr, "\n%3llu %2u / %3u %.04f %4u", pcs->picture_number, md_ctx->sb_index % picture_sb_width, svt_aom_dc_quant_qtx(quantizer_to_qindex[(uint8_t)scs->static_config.qp] + scs->static_config.extended_crf_qindex_offset, 0, scs->static_config.encoder_bit_depth), pcs->ppcs->balancing_variance_entropy[sb_index], pcs->ppcs->variance[sb_index][ME_TIER_ZERO_PU_64x64]);
+#endif
+
+    uint64_t full_dist = 0;
+    // Copied from `svt_aom_encode_decode` in `coding_loop.c`
+    // CU Loop
+    uint32_t blk_it = 0;
+    while (blk_it < scs->max_block_cnt) {
+        BlkStruct       *blk_ptr = ed_ctx->blk_ptr = md_ctx->blk_ptr = &md_ctx->md_blk_arr_nsq[blk_it];
+        const BlockGeom *blk_geom = ed_ctx->blk_geom = md_ctx->blk_geom = get_blk_geom_mds(blk_it);
+
+        //At the boundary when it's not a complete super block.
+        //We may only use part of the blocks in MD.
+        //And the mds_idx of the parent block is not set properly
+        //And it will generate the wrong cdf ctx and influence the MD for the next SB
+        blk_ptr->mds_idx = blk_it;
+        if (blk_ptr->part == PARTITION_SPLIT) {
+            blk_it += ed_ctx->blk_geom->d1_depth_offset;
+            continue;
+        }
+
+        // Loop over all d1 blocks
+        uint32_t d1_start_blk = blk_it +
+            (blk_geom->sq_size == 128 ? ns_blk_offset_128[blk_ptr->part] : ns_blk_offset[blk_ptr->part]);
+        uint32_t num_d1_block = ns_blk_num[blk_ptr->part]; // blk_geom->totns;
+        for (uint32_t d1_itr = d1_start_blk; d1_itr < (d1_start_blk + num_d1_block); d1_itr++) {
+            if (!pcs->ppcs->sb_geom[sb_addr].block_is_allowed[d1_itr]) {
+                // Coded blocks should all be allowable, except for the last partitions
+                // in H/V/H4/V4 may be outside the boundary for incomplete blocks
+                assert(d1_itr == (d1_start_blk + num_d1_block - 1));
+                continue;
+            }
+            blk_geom = ed_ctx->blk_geom = md_ctx->blk_geom = get_blk_geom_mds(d1_itr);
+            blk_ptr = ed_ctx->blk_ptr = md_ctx->blk_ptr = &md_ctx->md_blk_arr_nsq[d1_itr];
+
+            full_dist += blk_ptr->full_dist;
+        }
+        blk_it += ed_ctx->blk_geom->ns_depth_offset;
+    } // CU Loop
+
+    const int32_t scs_qindex = quantizer_to_qindex[(uint8_t)scs->static_config.qp] + scs->static_config.extended_crf_qindex_offset;
+    double        double_scs_qstep;
+    if (scs->static_config.double_crf != INVALID_DOUBLE_CRF) {
+        const int16_t scs_qstep = svt_aom_dc_quant_qtx(scs_qindex, 0, scs->static_config.encoder_bit_depth);
+        const int16_t scs_qstep_one_up = svt_aom_dc_quant_qtx(scs_qindex, 1, scs->static_config.encoder_bit_depth);
+        double_scs_qstep = scs_qstep +
+                           (scs_qstep_one_up - scs_qstep) * modf(scs->static_config.double_crf * 4, &(double){0});
+    }
+    else
+        double_scs_qstep = svt_aom_dc_quant_qtx(scs_qindex, 0, scs->static_config.encoder_bit_depth);
+    const double balancing_future_thr = double_scs_qstep * 512;
+    const double balancing_full_dist  = (double)full_dist * pcs->ppcs->balancing_variance_entropy[sb_index];
+
+#ifdef BALANCING_DEBUG
+    if (print) fprintf(stderr, " / full_dist %8llu balancing_full_dist %8.0f thr %8.0f / pre future %u", full_dist, balancing_full_dist, balancing_future_thr, sb_ptr->qindex);
+#endif
+
+    const double balancing_future_x = balancing_future_thr / balancing_full_dist;
+    const double balancing_future   = sqrt(sqrt(balancing_future_x));
+    sb_ptr->qindex = CLIP3(pcs->scs->enc_ctx->rc.active_best_quality[pcs->ppcs->layer_depth],
+                           pcs->scs->enc_ctx->rc.active_worst_quality,
+                           svt_av1_get_q_index_from_qstep_ratio(sb_ptr->qindex, balancing_future, scs->static_config.encoder_bit_depth));
+    normalize_sb_delta_q(pcs);
+    svt_aom_mode_decision_configure_sb(
+        ed_ctx->md_ctx,
+        pcs,
+        sb_ptr->qindex,
+        svt_aom_get_me_qindex(pcs, sb_ptr, scs->seq_header.sb_size == BLOCK_128X128));
+
+#ifdef BALANCING_DEBUG
+    if (print) fprintf(stderr, " / future %.4f / post future %u", balancing_future, sb_ptr->qindex);
+#endif
+}
+
 /* EncDec (Encode Decode) Kernel */
 /*********************************************************************************
  *
@@ -3525,6 +3609,9 @@ void *svt_aom_mode_decision_kernel(void *input_ptr) {
                             }
                             // Perform Pred_0 depth refinement - add depth(s) to be considered in the next stage(s)
                             perform_pred_depth_refinement(scs, pcs, ed_ctx->md_ctx, sb_index);
+
+                            if (scs->static_config.balancing_future)
+                                balancing_future(pcs, ed_ctx, md_ctx);
                         }
                         // [PD_PASS_1] Signal(s) derivation
                         ed_ctx->md_ctx->pd_pass = PD_PASS_1;

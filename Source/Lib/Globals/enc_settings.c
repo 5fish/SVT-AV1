@@ -1362,6 +1362,11 @@ EbErrorType svt_av1_verify_settings(SequenceControlSet *scs) {
         SVT_ERROR("Instance %u: balancing-r0-dampening-layer must be between -5 and 1\n", channel_number + 1);
         return_error = EB_ErrorBadParameter;
     }
+    if (!(config->balancing_future >= 0 && config->balancing_future <= 1) &&
+        config->balancing_future != DEFAULT) {
+        SVT_ERROR("Instance %u: balancing-future must be between 0 and 1\n", channel_number + 1);
+        return_error = EB_ErrorBadParameter;
+    }
 
     if (config->sharp_tx > 1) {
         SVT_ERROR("Instance %u: sharp-tx must be between 0 and 1\n", channel_number + 1);
@@ -1607,6 +1612,7 @@ EbErrorType svt_av1_set_default_params(EbSvtAv1EncConfiguration *config_ptr) {
     config_ptr->balancing_luminance_lambda_bias   = DEFAULT;
     config_ptr->balancing_texture_lambda_bias     = DEFAULT;
     config_ptr->balancing_r0_dampening_layer      = INT8_DEFAULT;
+    config_ptr->balancing_future                  = DEFAULT;
     config_ptr->sharp_tx                          = 1;
     config_ptr->hbd_mds                           = 0;
     config_ptr->alt_ssim_tuning                   = FALSE;
@@ -3251,6 +3257,7 @@ EB_API EbErrorType svt_av1_enc_parse_parameter(EbSvtAv1EncConfiguration *config_
         {"preset", &config_struct->enc_mode},
         {"sharpness", &config_struct->sharpness},
         {"psy-bias-dg", &config_struct->psy_bias_dg},
+        {"balancing-future", &config_struct->balancing_future},
         {"balancing-r0-dampening-layer", &config_struct->balancing_r0_dampening_layer},
         {"psy-bias-coeff-lvl-offset", &config_struct->psy_bias_coeff_lvl_offset},
         {"psy-bias-optimize-b", &config_struct->psy_bias_optimize_b},

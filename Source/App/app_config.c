@@ -264,6 +264,7 @@
 #define TEXTURE_CDEF_BIAS_MAX_SEC_CDEF_REL_TOKEN "--texture-cdef-bias-max-sec-cdef-rel"
 #define CDEF_BIAS_DAMPING_OFFSET_TOKEN "--cdef-bias-damping-offset"
 #define BALANCING_Q_BIAS_TOKEN "--balancing-q-bias"
+#define BALANCING_FUTURE_TOKEN "--balancing-future"
 #define BALANCING_MG_DIST_R0_BIAS_TOKEN "--balancing-mg-dist-r0-bias"
 #define BALANCING_NOISE_LEVEL_R0_BIAS_TOKEN "--balancing-noise-level-r0-bias"
 #define BALANCING_LUMINANCE_BETA_BIAS_TOKEN "--balancing-luminance-beta-bias"
@@ -1565,6 +1566,10 @@ ConfigEntry config_entry_psy[] = {
      "[PSY] Balancing Q bias, default is 0 [0-1]",
      set_cfg_generic_token},
     {SINGLE_INPUT,
+     BALANCING_FUTURE_TOKEN,
+     "[PSY] Balancing future, default is 0 [0-1]",
+     set_cfg_generic_token},
+    {SINGLE_INPUT,
      BALANCING_R0_DAMPENING_LAYER_TOKEN,
      "[PSY] Balancing r0 dampening layer, default is 1 [-5-1]",
      set_cfg_generic_token},
@@ -1896,6 +1901,7 @@ ConfigEntry config_entry[] = {
 
     // Balancing Q Bias
     {SINGLE_INPUT, BALANCING_Q_BIAS_TOKEN, "BalancingQBias", set_cfg_generic_token},
+    {SINGLE_INPUT, BALANCING_FUTURE_TOKEN, "BalancingFuture", set_cfg_generic_token},
     {SINGLE_INPUT, BALANCING_MG_DIST_R0_BIAS_TOKEN, "BalancingMGDistR0Bias", set_cfg_generic_token},
     {SINGLE_INPUT, BALANCING_NOISE_LEVEL_R0_BIAS_TOKEN, "BalancingNoiseLevelR0Bias", set_cfg_generic_token},
     {SINGLE_INPUT, BALANCING_LUMINANCE_BETA_BIAS_TOKEN, "BalancingLuminanceBetaBias", set_cfg_generic_token},

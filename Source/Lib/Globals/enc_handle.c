@@ -4022,6 +4022,10 @@ static void set_param_based_on_input(SequenceControlSet *scs)
             scs->static_config.balancing_r0_dampening_layer     = 1;
     }
 
+    if (scs->static_config.balancing_future == DEFAULT)
+        scs->static_config.balancing_future = scs->static_config.balancing_q_bias ? 1
+                                                                                  : 0;
+
     if (scs->static_config.balancing_luminance_lambda_bias == DEFAULT)
         scs->static_config.balancing_luminance_lambda_bias = 0.0;
     if (scs->static_config.balancing_texture_lambda_bias == DEFAULT)
@@ -4813,6 +4817,7 @@ static void copy_api_from_app(
     scs->static_config.balancing_luminance_lambda_bias = config_struct->balancing_luminance_lambda_bias;
     scs->static_config.balancing_texture_lambda_bias = config_struct->balancing_texture_lambda_bias;
     scs->static_config.balancing_r0_dampening_layer = config_struct->balancing_r0_dampening_layer;
+    scs->static_config.balancing_future = config_struct->balancing_future;
 
     // `-psy-bias`
     scs->static_config.lineart_psy_bias = config_struct->lineart_psy_bias;

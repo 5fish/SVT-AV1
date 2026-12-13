@@ -303,6 +303,31 @@ void svt_compute_interm_var_four8x8_c(uint8_t *input_samples, uint16_t input_str
 static int balancing_comp_uint64(const void *a, const void *b) {
     return (*(const uint64_t *)a > *(const uint64_t *)b) - (*(const uint64_t *)a < *(const uint64_t *)b);
 }
+static double balancing_normalized_entropy(const double *arr, size_t n) {
+    double sum              = 0.0;
+    double weighted_log_sum = 0.0;
+    for (size_t i = 0; i < n; i++) {
+        if (*arr > 0.0) {
+            sum              += *arr;
+            weighted_log_sum += *arr * log2(*arr);
+        }
+        arr++;
+    }
+
+    if (sum <= 0.0)
+        return 0.0;
+
+    const double shannon_entropy = log2(sum) - (weighted_log_sum / sum);
+    const double max_entropy     = log2((double)n);
+    const double norm            = CLIP3(0.0, 1.0, shannon_entropy / max_entropy);
+
+    const double avg    = sum / n;
+    const double aa     = avg * avg;
+    const double tt     = 0.5 * 0.5;
+    const double weight = aa / (aa + tt);
+
+    return norm * weight;
+}
 /*******************************************
 * compute_block_mean_compute_variance
 *   computes the variance and the block mean of all CUs inside the tree block
@@ -1389,6 +1414,12 @@ static EbErrorType compute_block_mean_compute_variance(
     pcs->variance[sb_index][ME_TIER_ZERO_PU_64x64] = (uint16_t)((mean_of64x64_squared_values_blocks -
                                                                  (mean_of_64x64_blocks * mean_of_64x64_blocks)) >>
                                                                 VARIANCE_PRECISION);
+                                       
+    for (int blk_8x8_idx = 0; blk_8x8_idx < 64; blk_8x8_idx++)
+        pcs->balancing_variance[sb_index][blk_8x8_idx] = (double)(mean_of_8x8_squared_values_blocks[blk_8x8_idx] -
+                                                                  (mean_of8x8_blocks[blk_8x8_idx] * mean_of8x8_blocks[blk_8x8_idx])) /
+            (1 << VARIANCE_PRECISION);
+    pcs->balancing_variance_entropy_raw[sb_index] = balancing_normalized_entropy(pcs->balancing_variance[sb_index], 64);        
 
     return return_error;
 }
@@ -1562,6 +1593,32 @@ static void compute_picture_spatial_statistics(SequenceControlSet *scs, PictureP
     }
 
     pcs->pic_avg_variance = (uint16_t)(pic_tot_variance / b64_total_count);
+
+    const uint32_t picture_sb_width  = (uint32_t)((pcs->aligned_width + scs->sb_size - 1) / scs->sb_size);
+    const uint32_t picture_sb_height = (uint32_t)((pcs->aligned_height + scs->sb_size - 1) / scs->sb_size);
+    for (uint32_t sb_y = 0; sb_y < picture_sb_height; ++sb_y) {
+        for (uint32_t sb_x = 0; sb_x < picture_sb_width; ++sb_x) {
+            const uint32_t top_left_index     = (AOMMAX(sb_y, 1) - 1)                     * picture_sb_width + (AOMMAX(sb_x, 1) - 1);
+            const uint32_t top_index          = (AOMMAX(sb_y, 1) - 1)                     * picture_sb_width + sb_x;
+            const uint32_t top_right_index    = (AOMMAX(sb_y, 1) - 1)                     * picture_sb_width + (AOMMIN(sb_x + 1, picture_sb_width - 1));
+            const uint32_t left_index         = sb_y                                      * picture_sb_width + (AOMMAX(sb_x, 1) - 1);
+            const uint32_t index              = sb_y                                      * picture_sb_width + sb_x;
+            const uint32_t right_index        = sb_y                                      * picture_sb_width + (AOMMIN(sb_x + 1, picture_sb_width - 1));
+            const uint32_t bottom_left_index  = (AOMMIN(sb_y + 1, picture_sb_height - 1)) * picture_sb_width + (AOMMAX(sb_x, 1) - 1);
+            const uint32_t bottom_index       = (AOMMIN(sb_y + 1, picture_sb_height - 1)) * picture_sb_width + sb_x;
+            const uint32_t bottom_right_index = (AOMMIN(sb_y + 1, picture_sb_height - 1)) * picture_sb_width + (AOMMIN(sb_x + 1, picture_sb_width - 1));
+            const double sum = pcs->balancing_variance_entropy_raw[top_left_index]     +
+                               pcs->balancing_variance_entropy_raw[top_right_index]    +
+                               pcs->balancing_variance_entropy_raw[bottom_left_index]  +
+                               pcs->balancing_variance_entropy_raw[bottom_right_index] +
+                               pcs->balancing_variance_entropy_raw[top_index]    * 2   +
+                               pcs->balancing_variance_entropy_raw[left_index]   * 2   +
+                               pcs->balancing_variance_entropy_raw[right_index]  * 2   +
+                               pcs->balancing_variance_entropy_raw[bottom_index] * 2   +
+                               pcs->balancing_variance_entropy_raw[index]        * 4;
+            pcs->balancing_variance_entropy[index] = sum / 16;
+        }
+    }
 
     return;
 }
