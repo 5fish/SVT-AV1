@@ -1472,6 +1472,15 @@ static void psy_bias_apply(PictureControlSet *pcs, ModeDecisionContext *ctx, str
         *ssim_dist = (*ssim_dist * 9) >> 3;
         *daala_dist = (*ssim_dist * 9) >> 3;
     }
+
+    if (pcs->ppcs->slice_type != I_SLICE && is_intra_mode(cand_bf->cand->block_mi.mode)) {
+        if (pcs->scs->static_config.lineart_psy_bias >= 3 ||
+                 pcs->scs->static_config.texture_psy_bias >= 3) {
+            *dist = (*dist * 9) >> 3;
+            *ssim_dist = (*ssim_dist * 9) >> 3;
+            *daala_dist = (*ssim_dist * 9) >> 3;
+        }
+    }
 }
 
 EbErrorType svt_aom_full_cost_pd0(ModeDecisionContext* ctx, ModeDecisionCandidateBuffer* cand_bf,

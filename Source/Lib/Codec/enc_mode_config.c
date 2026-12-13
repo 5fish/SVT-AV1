@@ -5104,6 +5104,8 @@ void svt_aom_set_nsq_geom_ctrls(ModeDecisionContext* ctx, uint8_t nsq_geom_level
                                 uint8_t* allow_HV4, uint8_t* min_nsq_bsize) {
     NsqGeomCtrls  nsq_geom_ctrls_struct = {0};
     NsqGeomCtrls* nsq_geom_ctrls        = &nsq_geom_ctrls_struct;
+    // `--psy-bias` & `--balancing` MD search
+    const uint8_t psy_bias_HVA_HVB      = true; // A temporal fix to prevent a segfault on Linux. It segfaults when new arguments are added to this function.
     switch (nsq_geom_level) {
     case 0:
         nsq_geom_ctrls->enabled            = 0;
@@ -5122,8 +5124,8 @@ void svt_aom_set_nsq_geom_ctrls(ModeDecisionContext* ctx, uint8_t nsq_geom_level
     case 2:
         nsq_geom_ctrls->enabled            = 1;
         nsq_geom_ctrls->min_nsq_block_size = 0;
-        nsq_geom_ctrls->allow_HV4          = 1;
-        nsq_geom_ctrls->allow_HVA_HVB      = 0;
+        nsq_geom_ctrls->allow_HV4          = !psy_bias_HVA_HVB;
+        nsq_geom_ctrls->allow_HVA_HVB      = psy_bias_HVA_HVB;
         break;
     case 3:
         nsq_geom_ctrls->enabled            = 1;
