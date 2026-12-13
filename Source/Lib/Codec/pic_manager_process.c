@@ -299,7 +299,9 @@ void superres_setup_child_pcs(SequenceControlSet* entry_scs_ptr, PictureParentCo
                                              child_pcs->enc_mode,
                                              entry_scs_ptr->static_config.rtc,
                                              entry_scs_ptr->allintra,
-                                             child_pcs);
+                                             child_pcs,
+                                             entry_scs_ptr->static_config.lineart_psy_bias,
+                                             entry_scs_ptr->static_config.texture_psy_bias);
 
             // Increment the Order in coding order (Raster Scan Order)
             sb_origin_y = (sb_origin_x == pic_width_in_sb - 1) ? sb_origin_y + 1 : sb_origin_y;
@@ -746,7 +748,9 @@ EbErrorType svt_aom_picture_manager_kernel_iter(void* context) {
                                                  child_pcs->enc_mode,
                                                  scs->static_config.rtc,
                                                  scs->allintra,
-                                                 child_pcs);
+                                                 child_pcs,
+                                                 scs->static_config.lineart_psy_bias,
+                                                 scs->static_config.texture_psy_bias);
                 // Increment the Order in coding order (Raster Scan Order)
                 sb_origin_y = (sb_origin_x == pic_width_in_sb - 1) ? sb_origin_y + 1 : sb_origin_y;
                 sb_origin_x = (sb_origin_x == pic_width_in_sb - 1) ? 0 : sb_origin_x + 1;

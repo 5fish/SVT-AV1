@@ -8472,9 +8472,16 @@ static void post_mds0_nic_pruning(PictureControlSet* pcs, ModeDecisionContext* c
                                             pcs->scs->static_config.balancing_bias ?
                                             pcs->ppcs->frm_hdr.quantization_params.base_q_idx >> 2 :
                                             svt_av1_get_effective_qp(pcs->scs, pcs->ppcs->picture_number).qp);
-    uint64_t mds1_class_th            = (pcs->slice_type == I_SLICE || pruning_ctrls.mds1_class_th == (uint64_t)~0)
-        ? (uint64_t)~0
-        : DIVIDE_AND_ROUND(pruning_ctrls.mds1_class_th * q_weight, q_weight_denom);
+    uint64_t mds1_class_th[CAND_CLASS_TOTAL];
+    for (CandClass cidx = CAND_CLASS_0; cidx < CAND_CLASS_TOTAL; cidx++)
+        mds1_class_th[cidx]           = (pcs->slice_type == I_SLICE || pruning_ctrls.mds1_class_th == (uint64_t)~0)
+            ? (uint64_t)~0
+            : DIVIDE_AND_ROUND(pruning_ctrls.mds1_class_th * q_weight, q_weight_denom);
+    // `--psy-bias` MD Search
+    if ((pcs->scs->static_config.lineart_psy_bias >= 3 || pcs->scs->static_config.texture_psy_bias >= 3) && pcs->enc_mode <= ENC_M6) {
+        mds1_class_th[CAND_CLASS_1]   = (uint64_t)~0;
+        mds1_class_th[CAND_CLASS_2]   = (uint64_t)~0;
+    }
     uint8_t  mds1_band_cnt            = pruning_ctrls.mds1_band_cnt;
     uint16_t mds1_cand_th_rank_factor = pruning_ctrls.mds1_cand_th_rank_factor;
 
@@ -8488,25 +8495,25 @@ static void post_mds0_nic_pruning(PictureControlSet* pcs, ModeDecisionContext* c
     ModeDecisionCandidateBuffer** cand_bf_arr             = ctx->cand_bf_ptr_array;
     for (CandClass cidx = CAND_CLASS_0; cidx < CAND_CLASS_TOTAL; cidx++) {
         const uint64_t mds1_cand_th = is_intra_class(cidx) ? mds1_cand_base_th_intra : mds1_cand_base_th_inter;
-        if ((mds1_cand_th != (uint64_t)~0 || mds1_class_th != (uint64_t)~0) && ctx->md_stage_0_count[cidx] > 0 &&
+        if ((mds1_cand_th != (uint64_t)~0 || mds1_class_th[cidx] != (uint64_t)~0) && ctx->md_stage_0_count[cidx] > 0 &&
             ctx->md_stage_1_count[cidx] > 0) {
             const uint32_t* cand_buff = ctx->cand_buff_indices[cidx];
             const uint64_t  best_cost = *cand_bf_arr[cand_buff[0]]->fast_cost;
             // inter class pruning
             if (best_cost && best_md_stage_cost && best_cost != best_md_stage_cost) {
-                if (mds1_class_th == 0) {
+                if (mds1_class_th[cidx] == 0) {
                     ctx->md_stage_1_count[cidx] = 0;
                     continue;
                 }
                 const uint64_t dev_num = (best_cost - best_md_stage_cost) * 100; // dev = dev_num / best_md_stage_cost
                 if (dev_num >= best_md_stage_cost) { // dev != 0
-                    if (dev_num >= (uint64_t)mds1_class_th * best_md_stage_cost) { // dev >= mds1_class_th
+                    if (dev_num >= (uint64_t)mds1_class_th[cidx] * best_md_stage_cost) { // dev >= mds1_class_th[cidx]
                         ctx->md_stage_1_count[cidx] = 0;
                         continue;
                     }
                     if (mds1_band_cnt >= 3 && ctx->md_stage_1_count[cidx] > 1) {
                         const uint64_t dev          = dev_num / best_md_stage_cost;
-                        const uint8_t  band_idx     = (uint8_t)(dev * (mds1_band_cnt - 1) / mds1_class_th);
+                        const uint8_t  band_idx     = (uint8_t)(dev * (mds1_band_cnt - 1) / mds1_class_th[cidx]);
                         ctx->md_stage_1_count[cidx] = DIVIDE_AND_ROUND(ctx->md_stage_1_count[cidx], band_idx + 1);
                     }
                 }
@@ -8547,33 +8554,38 @@ static void post_mds1_nic_pruning(PictureControlSet* pcs, ModeDecisionContext* c
         ? pruning_ctrls.mds2_cand_base_th
         : DIVIDE_AND_ROUND(pruning_ctrls.mds2_cand_base_th * q_weight, q_weight_denom);
 
-    const uint64_t mds2_class_th        = (pcs->slice_type == I_SLICE || pruning_ctrls.mds2_class_th == (uint64_t)~0)
-        ? (uint64_t)~0
-        : DIVIDE_AND_ROUND(pruning_ctrls.mds2_class_th * q_weight, q_weight_denom);
+    uint64_t mds2_class_th[CAND_CLASS_TOTAL];
+    for (CandClass cidx = CAND_CLASS_0; cidx < CAND_CLASS_TOTAL; cidx++)
+        mds2_class_th[cidx]             = (pcs->slice_type == I_SLICE || pruning_ctrls.mds2_class_th == (uint64_t)~0)
+            ? (uint64_t)~0
+            : DIVIDE_AND_ROUND(pruning_ctrls.mds2_class_th * q_weight, q_weight_denom);
+    // `--psy-bias` MD Search
+    if ((pcs->scs->static_config.lineart_psy_bias >= 3 || pcs->scs->static_config.texture_psy_bias >= 3) && pcs->enc_mode <= ENC_M6)
+        mds2_class_th[CAND_CLASS_1]     = (uint64_t)~0;
     const uint8_t  mds2_band_cnt        = pruning_ctrls.mds2_band_cnt;
     const uint16_t mds2_relative_dev_th = pruning_ctrls.mds2_relative_dev_th;
     ModeDecisionCandidateBuffer** cand_bf_arr = ctx->cand_bf_ptr_array;
     for (CandClass cidx = CAND_CLASS_0; cidx < CAND_CLASS_TOTAL; cidx++) {
-        if ((mds2_cand_th != (uint64_t)~0 || mds2_class_th != (uint64_t)~0) && ctx->md_stage_1_count[cidx] > 0 &&
+        if ((mds2_cand_th != (uint64_t)~0 || mds2_class_th[cidx] != (uint64_t)~0) && ctx->md_stage_1_count[cidx] > 0 &&
             ctx->md_stage_2_count[cidx] > 0) {
             const uint32_t* cand_buff = ctx->cand_buff_indices[cidx];
             const uint64_t  best_cost = *cand_bf_arr[cand_buff[0]]->full_cost;
 
             // class pruning
             if (best_cost && best_md_stage_cost && best_cost != best_md_stage_cost) {
-                if (mds2_class_th == 0) {
+                if (mds2_class_th[cidx] == 0) {
                     ctx->md_stage_2_count[cidx] = 0;
                     continue;
                 }
                 const uint64_t dev_num = (best_cost - best_md_stage_cost) * 100; // dev = dev_num / best_md_stage_cost
                 if (dev_num >= best_md_stage_cost) { // dev != 0
-                    if (dev_num >= (uint64_t)mds2_class_th * best_md_stage_cost) { // dev >= mds2_class_th
+                    if (dev_num >= (uint64_t)mds2_class_th[cidx] * best_md_stage_cost) { // dev >= mds2_class_th[cidx]
                         ctx->md_stage_2_count[cidx] = 0;
                         continue;
                     }
                     if (mds2_band_cnt >= 3 && ctx->md_stage_2_count[cidx] > 1) {
                         const uint64_t dev          = dev_num / best_md_stage_cost;
-                        uint8_t        band_idx     = (uint8_t)(dev * (mds2_band_cnt - 1) / mds2_class_th);
+                        uint8_t        band_idx     = (uint8_t)(dev * (mds2_band_cnt - 1) / mds2_class_th[cidx]);
                         ctx->md_stage_2_count[cidx] = DIVIDE_AND_ROUND(ctx->md_stage_2_count[cidx], band_idx + 1);
                     }
                 }
@@ -8631,18 +8643,24 @@ static void post_mds2_nic_pruning(PictureControlSet* pcs, ModeDecisionContext* c
         ? pruning_ctrls.mds3_cand_base_th
         : DIVIDE_AND_ROUND(pruning_ctrls.mds3_cand_base_th * q_weight, q_weight_denom);
 
-    uint64_t mds3_class_th = (pruning_ctrls.mds3_class_th == (uint64_t)~0)
-        ? pruning_ctrls.mds3_class_th
-        : DIVIDE_AND_ROUND(pruning_ctrls.mds3_class_th * q_weight, q_weight_denom);
-    if (pcs->slice_type == I_SLICE && mds3_class_th != (uint64_t)~0) {
-        mds3_class_th = MAX(25, mds3_class_th * pruning_ctrls.i_mds3_class_th_mult);
+    uint64_t mds3_class_th[CAND_CLASS_TOTAL];
+    for (CandClass cidx = CAND_CLASS_0; cidx < CAND_CLASS_TOTAL; cidx++) {
+        mds3_class_th[cidx] = (pruning_ctrls.mds3_class_th == (uint64_t)~0)
+            ? pruning_ctrls.mds3_class_th
+            : DIVIDE_AND_ROUND(pruning_ctrls.mds3_class_th * q_weight, q_weight_denom);
+        if (pcs->slice_type == I_SLICE && mds3_class_th[cidx] != (uint64_t)~0) {
+            mds3_class_th[cidx] = MAX(25, mds3_class_th[cidx] * pruning_ctrls.i_mds3_class_th_mult);
+        }
     }
+    // `--psy-bias` MD Search
+    if ((pcs->scs->static_config.lineart_psy_bias >= 3 || pcs->scs->static_config.texture_psy_bias >= 3) && pcs->enc_mode <= ENC_M6)
+        mds3_class_th[CAND_CLASS_1]     = (uint64_t)~0;
 
     const uint8_t                 mds3_band_cnt = pruning_ctrls.mds3_band_cnt;
     ModeDecisionCandidateBuffer** cand_bf_arr   = ctx->cand_bf_ptr_array;
     ctx->md_stage_3_total_count                 = 0;
     for (CandClass cidx = CAND_CLASS_0; cidx < CAND_CLASS_TOTAL; cidx++) {
-        if ((mds3_cand_th != (uint64_t)~0 || mds3_class_th != (uint64_t)~0) && ctx->md_stage_2_count[cidx] > 0 &&
+        if ((mds3_cand_th != (uint64_t)~0 || mds3_class_th[cidx] != (uint64_t)~0) && ctx->md_stage_2_count[cidx] > 0 &&
             // Perform pruning with post-MDS2 THs to preserve the onion ring
             ctx->md_stage_3_count[cidx] > 0) {
             const uint32_t* cand_buff = ctx->cand_buff_indices[cidx];
@@ -8650,19 +8668,19 @@ static void post_mds2_nic_pruning(PictureControlSet* pcs, ModeDecisionContext* c
 
             // inter class pruning
             if (best_cost && best_md_stage_cost && best_cost != best_md_stage_cost) {
-                if (mds3_class_th == 0) {
+                if (mds3_class_th[cidx] == 0) {
                     ctx->md_stage_3_count[cidx] = 0;
                     continue;
                 }
                 const uint64_t dev_num = (best_cost - best_md_stage_cost) * 100; // dev = dev_num / best_md_stage_cost
                 if (dev_num >= best_md_stage_cost) { // dev != 0
-                    if (dev_num >= (uint64_t)mds3_class_th * best_md_stage_cost) { // dev >= mds3_class_th
+                    if (dev_num >= (uint64_t)mds3_class_th[cidx] * best_md_stage_cost) { // dev >= mds3_class_th
                         ctx->md_stage_3_count[cidx] = 0;
                         continue;
                     }
                     if (mds3_band_cnt >= 3 && ctx->md_stage_3_count[cidx] > 1) {
                         const uint64_t dev          = dev_num / best_md_stage_cost;
-                        const uint8_t  band_idx     = (uint8_t)(dev * (mds3_band_cnt - 1) / mds3_class_th);
+                        const uint8_t  band_idx     = (uint8_t)(dev * (mds3_band_cnt - 1) / mds3_class_th[cidx]);
                         ctx->md_stage_3_count[cidx] = DIVIDE_AND_ROUND(ctx->md_stage_3_count[cidx], band_idx + 1);
                     }
                 }
