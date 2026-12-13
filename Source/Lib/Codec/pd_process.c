@@ -3870,7 +3870,20 @@ static int ref_pics_modulation(PictureParentControlSet* pcs, int32_t noise_level
 
 static int32_t get_noise_level_thr(PictureParentControlSet *pcs, PictureDecisionContext *pd_ctx, const bool print) {
     const int32_t default_noise_level_thr = VQ_NOISE_LVL_TH;
-    
+
+    if (print) {
+        if (pcs->picture_number == 0 && pcs->balancing_noise_level > 32000 &&
+            pcs->scs->static_config.texture_psy_bias >= 1 && pcs->scs->static_config.balancing_future && !(pcs->scs->static_config.texture_psy_bias >= 6)) {
+            fprintf(stderr, "\nSvt[warn]: -------------------------------------------");
+            fprintf(stderr, "\nSvt[warn]: The encoder has detected a very high balancing-noise-level");
+            fprintf(stderr, "\nSvt[warn]: On a clean source, we recommend denoising");
+            fprintf(stderr, "\nSvt[warn]: On a very noisy source, we recommend using `--texture-psy-bias 6` or `7`");
+            fprintf(stderr, "\nSvt[warn]: Further guides are available in the README on 5fish/SVT-AV1's repository");
+            fprintf(stderr, "\nSvt[warn]: -------------------------------------------");
+            fprintf(stderr, "\n");
+        }
+    }
+
     if (pcs->scs->static_config.noise_level_thr == DEFAULT)
         return default_noise_level_thr;
     else if (pcs->scs->static_config.noise_level_thr == -2) {
