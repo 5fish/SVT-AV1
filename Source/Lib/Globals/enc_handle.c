@@ -4254,6 +4254,12 @@ static void set_param_based_on_input(SequenceControlSet* scs) {
             scs->static_config.lineart_psy_bias >= 5 ? 2.0
                 : scs->static_config.lineart_psy_bias >= 3 ? 1.0
                                                            : -2;
+    // `--psy-bias` & `--balancing` MD
+    if (scs->static_config.balancing_future == DEFAULT)
+        scs->static_config.balancing_future =
+            scs->static_config.texture_psy_bias >= 6 ? 0
+                : scs->static_config.balancing_bias ? 1
+                                                    : 0;
     // `--psy-bias` & `--balancing` MD Quant
     if (scs->static_config.min_qm_level == UINT8_DEFAULT)
         scs->static_config.min_qm_level =
@@ -4555,7 +4561,8 @@ static void set_param_based_on_input(SequenceControlSet* scs) {
     if ((scs->static_config.fast_decode && sb_qp <= 56 && !(scs->input_resolution <= INPUT_SIZE_360p_RANGE)) ||
         scs->static_config.resize_mode > RESIZE_NONE || scs->static_config.rtc ||
         (scs->input_resolution == INPUT_SIZE_240p_RANGE) || scs->static_config.enable_variance_boost ||
-        scs->static_config.lineart_psy_bias >= 1 || scs->static_config.texture_psy_bias >= 1 || scs->static_config.balancing_bias) {
+        scs->static_config.lineart_psy_bias >= 1 || scs->static_config.texture_psy_bias >= 1 || scs->static_config.balancing_bias ||
+        scs->static_config.balancing_future) {
         scs->super_block_size = 64;
     } else if (allintra) {
         if (scs->static_config.enc_mode <= ENC_M1) {
@@ -5608,6 +5615,8 @@ static void copy_api_from_app(SequenceControlSet* scs, EbSvtAv1EncConfiguration*
     scs->static_config.balancing_tpl_intra_mode_beta_bias   = config_struct->balancing_tpl_intra_mode_beta_bias;
     scs->static_config.balancing_r0_dampening_layer         = config_struct->balancing_r0_dampening_layer;
     scs->static_config.psy_bias_chroma_q_bias               = config_struct->psy_bias_chroma_q_bias;
+    // `--psy-bias` & `--balancing` MD
+    scs->static_config.balancing_future = config_struct->balancing_future;
     // `--dlf-bias`
     memcpy(scs->static_config.dlf_bias_max_dlf, config_struct->dlf_bias_max_dlf, 2 * sizeof(int8_t));
     memcpy(scs->static_config.dlf_bias_min_dlf, config_struct->dlf_bias_min_dlf, 2 * sizeof(int8_t));

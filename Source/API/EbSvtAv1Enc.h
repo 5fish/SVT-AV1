@@ -1491,6 +1491,8 @@ typedef struct EbSvtAv1EncConfiguration {
     double balancing_tpl_intra_mode_beta_bias;
     int8_t balancing_r0_dampening_layer;
     double psy_bias_chroma_q_bias;
+    // `--psy-bias` & `--balancing` MD
+    int8_t balancing_future;
     // `--dlf-bias`
     int8_t dlf_bias_max_dlf[2];
     int8_t dlf_bias_min_dlf[2];
