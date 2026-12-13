@@ -5101,9 +5101,12 @@ uint8_t svt_aom_set_nic_controls(ModeDecisionContext* ctx, uint8_t nic_level) {
 }
 
 void svt_aom_set_nsq_geom_ctrls(ModeDecisionContext* ctx, uint8_t nsq_geom_level, uint8_t* allow_HVA_HVB,
-                                uint8_t* allow_HV4, uint8_t* min_nsq_bsize) {
+                                uint8_t* allow_HV4, uint8_t* min_nsq_bsize,
+                                int8_t lineart_psy_bias, int8_t texture_psy_bias) {
     NsqGeomCtrls  nsq_geom_ctrls_struct = {0};
     NsqGeomCtrls* nsq_geom_ctrls        = &nsq_geom_ctrls_struct;
+    // `--psy-bias` & `--balancing` MD search
+    const uint8_t psy_bias_HVA_HVB      = lineart_psy_bias >= 3 || texture_psy_bias >= 3;
     switch (nsq_geom_level) {
     case 0:
         nsq_geom_ctrls->enabled            = 0;
@@ -5122,8 +5125,8 @@ void svt_aom_set_nsq_geom_ctrls(ModeDecisionContext* ctx, uint8_t nsq_geom_level
     case 2:
         nsq_geom_ctrls->enabled            = 1;
         nsq_geom_ctrls->min_nsq_block_size = 0;
-        nsq_geom_ctrls->allow_HV4          = 1;
-        nsq_geom_ctrls->allow_HVA_HVB      = 0;
+        nsq_geom_ctrls->allow_HV4          = !psy_bias_HVA_HVB;
+        nsq_geom_ctrls->allow_HVA_HVB      = psy_bias_HVA_HVB;
         break;
     case 3:
         nsq_geom_ctrls->enabled            = 1;
@@ -7414,7 +7417,8 @@ void svt_aom_sig_deriv_enc_dec_common(SequenceControlSet* scs, PictureControlSet
     if (!ctx->subsampling_x || pcs->mimic_only_tx_4x4) {
         ctx->pd1_lvl_refinement = 0;
     }
-    svt_aom_set_nsq_geom_ctrls(ctx, pcs->nsq_geom_level, NULL, NULL, NULL);
+    svt_aom_set_nsq_geom_ctrls(ctx, pcs->nsq_geom_level, NULL, NULL, NULL,
+                               scs->static_config.lineart_psy_bias, scs->static_config.texture_psy_bias);
 
     if (scs->static_config.max_tx_size == 32) {
         // Ensure we allow at least 32x32 transforms
