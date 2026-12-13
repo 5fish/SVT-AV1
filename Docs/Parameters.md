@@ -716,6 +716,7 @@ Please check [README](../README.md#usage) for the recommended usage.
 | **BalancingTPLIntraModeBetaBias** | --balancing-tpl-intra-mode-beta-bias | [0.0-8.0] | 3.0 | Boost rate control via beta in super blocks where TPL search favours intra instead of inter prediction modes |
 | **BalancingR0DampeningLayer** | --balancing-r0-dampening-layer | [-5-1] | 1 | Dampen r0-based rate control in frames with temporal layer higher than or equal to hierarchical levels + `--balancing-r0-dampening-layer`. This affects a wide range of features and applies with or without `--balancing-bias`. |
 | **PsyBiasChromaQBias** | --psy-bias-chroma-q-bias | [-2,0.0-2.0] | 0.0 | Boost chroma rate control [-2: Default encoder behaviour from -HDR] |
+| **BalancingFuture** | --balancing-future | [0-1] | 0 | Adjust rate control in mode decision after PD0 with PD0 full distortion and variance entropy. |
 
 ### `--lineart-psy-bias`
 
@@ -743,6 +744,7 @@ Please check [README](../README.md#usage) for the recommended usage.
 | :-- | :--: | :--: | :--: | :--: | :--: | :--: | :--: | :-- |
 | [global] `--balancing-bias 1` | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | Can be overridden |
 | [rc] `--balancing-r0-dampening-layer -3` | ✕ | ✕ | ✕ | ✕ | ✕ | ◯ | ◯ | Only applies when `--balancing-bias 1`; Overrides `--balancing-bias` default; Can be overridden |
+| [md] `--balancing-future` | － | － | － | － | － | `0` | `0` | Overrides `--balancing-bias` default; Can be overridden |
 | [md quant] `--qm-min 9` | ✕ | ✕ | ◯ | ◯ | ◯ | ◯ | ◯ | Overrides `--lineart-psy-bias` default; Can be overridden |
 | [md quant] qm bias | ✕ | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | |
 | [md quant] `--noise-norm-strength` | － | － | － | `2` | `4` | `4` | `4` | Can be overridden |
@@ -796,6 +798,7 @@ These default changes apply regardless of `--psy-bias` used.
 | [rc] `--luminance-qp-bias 0` | |
 | [rc] `--enable-variance-boost 0` | Can be overridden |
 | [rc] `--low-q-taper 0` | |
+| [md] `--balancing-future 1` | Can be overridden |
 | [md search] `base_q_idx` based `--crf` threshold | |
 
 ### DLF and CDEF
