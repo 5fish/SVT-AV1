@@ -32,7 +32,8 @@ Tasks & Questions
 */
 EbErrorType svt_aom_largest_coding_unit_ctor(SuperBlock* larget_coding_unit_ptr, uint8_t sb_size_pix,
                                              uint16_t sb_origin_x, uint16_t sb_origin_y, uint16_t sb_index,
-                                             EncMode enc_mode, bool rtc, bool allintra, PictureControlSet* pcs) {
+                                             EncMode enc_mode, bool rtc, bool allintra, PictureControlSet* pcs,
+                                             int8_t lineart_psy_bias, int8_t texture_psy_bias) {
     larget_coding_unit_ptr->dctor = svt_aom_largest_coding_unit_dctor;
 
     // ************ SB ***************
@@ -54,7 +55,7 @@ EbErrorType svt_aom_largest_coding_unit_ctor(SuperBlock* larget_coding_unit_ptr,
         // nsq_geom_lvl level 0 means NSQ shapes are disallowed so don't adjust based on the level
         if (nsq_geom_lvl) {
             uint8_t allow_HVA_HVB, allow_HV4, min_nsq_bsize;
-            svt_aom_set_nsq_geom_ctrls(NULL, nsq_geom_lvl, &allow_HVA_HVB, &allow_HV4, &min_nsq_bsize);
+            svt_aom_set_nsq_geom_ctrls(NULL, nsq_geom_lvl, &allow_HVA_HVB, &allow_HV4, &min_nsq_bsize, lineart_psy_bias, texture_psy_bias);
             if (min_nsq_bsize < 8) {
                 disallow_sub_8x8_nsq = false;
             }
