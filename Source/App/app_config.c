@@ -292,6 +292,8 @@
 #define BALANCING_TPL_INTRA_MODE_BETA_BIAS_TOKEN "--balancing-tpl-intra-mode-beta-bias"
 #define BALANCING_R0_DAMPENING_LAYER_TOKEN "--balancing-r0-dampening-layer"
 #define PSY_BIAS_CHROMA_Q_BIAS_TOKEN "--psy-bias-chroma-q-bias"
+// `--psy-bias` & `--balancing` MD
+#define BALANCING_FUTURE_TOKEN "--balancing-future"
 // `--psy-bias` & `--balancing` MD Quant
 #define PSY_BIAS_SHARPNESS_ROUNDING_TOKEN "--psy-bias-sharpness-rounding"
 #define PSY_BIAS_SHARPNESS_ZBIN_TOKEN "--psy-bias-sharpness-zbin"
@@ -1403,6 +1405,8 @@ ConfigDescription config_entry_psy_bias_balancing[] = {
     {BALANCING_TPL_INTRA_MODE_BETA_BIAS_TOKEN, "Boost rate control via beta in super blocks where TPL search favours intra instead of inter prediction modes"},
     {BALANCING_R0_DAMPENING_LAYER_TOKEN, "Dampen r0-based rate control in frames with temporal layer higher than or equal to hierarchical levels + balancing-r0-dampening-layer."},
     {PSY_BIAS_CHROMA_Q_BIAS_TOKEN, "Boost chroma rate control"},
+    // `--psy-bias` & `--balancing` MD
+    {BALANCING_FUTURE_TOKEN, "Adjust rate control in mode decision after PD0 with PD0 full distortion and variance entropy"},
     // `--psy-bias` & `--balancing` MD Quant
     {PSY_BIAS_SHARPNESS_ROUNDING_TOKEN, "Quantisation rounding factor"},
     {PSY_BIAS_SHARPNESS_ZBIN_TOKEN, "Quantisation zbin factor"},
@@ -1726,6 +1730,8 @@ ConfigEntry config_entry[] = {
     {BALANCING_TPL_INTRA_MODE_BETA_BIAS_TOKEN, "BalancingTPLIntraModeBetaBias", set_cfg_generic_token},
     {BALANCING_R0_DAMPENING_LAYER_TOKEN, "BalancingR0DampeningLayer", set_cfg_generic_token},
     {PSY_BIAS_CHROMA_Q_BIAS_TOKEN, "PsyBiasChromaQBias", set_cfg_generic_token},
+    // `--psy-bias` & `--balancing` MD
+    {BALANCING_FUTURE_TOKEN, "BalancingFuture", set_cfg_generic_token},
     // `--psy-bias` & `--balancing` MD Quant
     {PSY_BIAS_SHARPNESS_ROUNDING_TOKEN, "PsyBiasSharpnessRounding", set_cfg_generic_token},
     {PSY_BIAS_SHARPNESS_ZBIN_TOKEN, "PsyBiasSharpnessZbin", set_cfg_generic_token},
