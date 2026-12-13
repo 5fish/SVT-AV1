@@ -6552,6 +6552,9 @@ static void check_is_subres_safe(ModeDecisionContext* ctx, ModeDecisionCandidate
     }
 }
 
+COMPONENT_TYPE chroma_complexity_check(PictureControlSet* pcs, ModeDecisionContext* ctx,
+                                       ModeDecisionCandidate* cand, EbPictureBufferDesc* input_pic,
+                                       BlockLocation* loc);
 static void full_loop_core_pd0(PictureControlSet* pcs, ModeDecisionContext* ctx, ModeDecisionCandidateBuffer* cand_bf,
                                EbPictureBufferDesc* input_pic, uint32_t input_origin_index, uint32_t blk_origin_index) {
     uint64_t       y_full_distortion[DIST_CALC_TOTAL];
@@ -6608,6 +6611,16 @@ static void full_loop_core_pd0(PictureControlSet* pcs, ModeDecisionContext* ctx,
         }
     }
     svt_aom_full_cost_pd0(ctx, cand_bf, y_full_distortion, full_lambda, &y_coeff_bits, DIST_SSD, y_daala_dist);
+    // `--psy-bias` & `--balancing` MD
+    cand_bf->full_dist = y_full_distortion[0];
+
+    if (pcs->scs->static_config.balancing_future && ctx->blk_geom->bsize == BLOCK_64X64) {
+        BlockLocation loc;
+        loc.input_origin_index       = ctx->blk_org_x + (ctx->blk_org_y) * input_pic->y_stride;
+        loc.input_cb_origin_in_index = ((ctx->blk_org_x) >> ctx->subsampling_x) +
+            ((ctx->blk_org_y) >> ctx->subsampling_x) * input_pic->u_stride;
+        ctx->chroma_complexity = chroma_complexity_check(pcs, ctx, cand_bf->cand, input_pic, &loc);
+    }
 }
 
 extern const uint8_t  svt_aom_eb_av1_var_offs[MAX_SB_SIZE];
@@ -6751,9 +6764,9 @@ void chroma_complexity_check_pred(ModeDecisionContext* ctx, ModeDecisionCandidat
 }
 
 // Detect blocks that whose chroma component is important (used as a detector for skipping the chroma TX path in LPD1)
-static COMPONENT_TYPE chroma_complexity_check(PictureControlSet* pcs, ModeDecisionContext* ctx,
-                                              ModeDecisionCandidate* cand, EbPictureBufferDesc* input_pic,
-                                              BlockLocation* loc) {
+COMPONENT_TYPE chroma_complexity_check(PictureControlSet* pcs, ModeDecisionContext* ctx,
+                                       ModeDecisionCandidate* cand, EbPictureBufferDesc* input_pic,
+                                       BlockLocation* loc) {
     /* For INTER blocks, compute the luma/chroma full-pel distortions; if chroma distortion is much higher, then block is complex
     in chroma, and chroma should be performed. */
     if (is_inter_mode(cand->block_mi.mode)) {
@@ -9149,6 +9162,8 @@ static void md_encode_block_pd0(PictureControlSet* pcs, ModeDecisionContext* ctx
     md_stage_3_pd0(pcs, ctx, input_pic, input_origin_index, blk_origin_index);
     // Update the cost
     ctx->blk_ptr->cost = *(ctx->cand_bf_ptr_array[ctx->mds0_best_idx]->full_cost);
+    // `--psy-bias` & `--balancing` MD
+    ctx->blk_ptr->full_dist = ctx->cand_bf_ptr_array[ctx->mds0_best_idx]->full_dist;
 #if CONFIG_ENABLE_FAST_DECODE_3
     add_pd0_dec_cost(ctx);
 #endif
