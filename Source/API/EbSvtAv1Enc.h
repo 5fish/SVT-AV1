@@ -1290,6 +1290,8 @@ typedef struct EbSvtAv1EncConfiguration {
      */
     int8_t balancing_r0_dampening_layer;
 
+    int8_t balancing_future;
+
     /**
      * @brief Enable sharp-tx, a toggle that enables much sharper transforms decisions for higher fidelity output,
      * at the possible cost of increasing artifacting

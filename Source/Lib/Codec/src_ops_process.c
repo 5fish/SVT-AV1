@@ -1614,32 +1614,6 @@ static double get_sb_tpl_intra_mode_ratio(PictureParentControlSet *pcs, uint32_t
 
     return (double)intra_count / (sb_rows * sb_cols);
 }
-double balancing_normalized_entropy(const uint16_t *arr, size_t n) {
-    uint64_t sum              = 0;
-    double   weighted_log_sum = 0.0;
-    for (size_t i = 0; i < n; i++) {
-        if (*arr > 0) {
-            sum              += *arr;
-            weighted_log_sum += (double)*arr * log2((double)*arr);
-        }
-        arr++;
-    }
-
-    if (sum == 0)
-        return 0.0;
-
-    const double double_sum      = (double)sum;
-    const double shannon_entropy = log2(double_sum) - (weighted_log_sum / double_sum);
-    const double max_entropy     = log2((double)n);
-    const double norm            = CLIP3(0.0, 1.0, shannon_entropy / max_entropy);
-
-    const double avg    = double_sum / n;
-    const double aa     = avg * avg;
-    const double tt     = 0.5 * 0.5;
-    const double weight = aa / (aa + tt);
-
-    return norm * weight;
-}
 void svt_aom_generate_r0beta(PictureParentControlSet *pcs) {
     Av1Common          *cm                    = pcs->av1_cm;
     SequenceControlSet *scs                   = pcs->scs;
@@ -1752,9 +1726,8 @@ void svt_aom_generate_r0beta(PictureParentControlSet *pcs) {
                 const double balancing_luminance_apply = balancing_luminance_aa / (balancing_luminance_aa + balancing_luminance_bb);
                 const double balancing_variance_entropy_thr   = 0.6;
                 const double balancing_variance_entropy_max   = 1.0;
-                const double balancing_variance_entropy       = balancing_normalized_entropy(&pcs->variance[sb_index][ME_TIER_ZERO_PU_8x8_0], 64);
-                const double balancing_variance_entropy_a     = balancing_variance_entropy_thr * (balancing_variance_entropy_max - balancing_variance_entropy);
-                const double balancing_variance_entropy_b     = balancing_variance_entropy * (balancing_variance_entropy_max - balancing_variance_entropy_thr);
+                const double balancing_variance_entropy_a     = balancing_variance_entropy_thr * (balancing_variance_entropy_max - pcs->balancing_variance_entropy[sb_index]);
+                const double balancing_variance_entropy_b     = pcs->balancing_variance_entropy[sb_index] * (balancing_variance_entropy_max - balancing_variance_entropy_thr);
                 const double balancing_variance_entropy_aa    = balancing_variance_entropy_a * sqrt(balancing_variance_entropy_a);
                 const double balancing_variance_entropy_bb    = balancing_variance_entropy_b * sqrt(balancing_variance_entropy_b);
                 const double balancing_variance_entropy_apply = balancing_variance_entropy_bb / (balancing_variance_entropy_aa + balancing_variance_entropy_bb);

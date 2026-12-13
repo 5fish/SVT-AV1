@@ -232,5 +232,6 @@ int svt_aom_compute_rd_mult(struct PictureControlSet *pcs, uint8_t q_index, uint
 int svt_aom_compute_fast_lambda(struct PictureControlSet *pcs, uint8_t q_index, uint8_t me_q_index, uint8_t bit_depth);
 struct PictureParentControlSet;
 void svt_aom_cyclic_refresh_init(struct PictureParentControlSet *ppcs);
+int svt_av1_get_q_index_from_qstep_ratio(int leaf_qindex, double qstep_ratio, const int bit_depth);
 
 #endif // EbRateControl_h

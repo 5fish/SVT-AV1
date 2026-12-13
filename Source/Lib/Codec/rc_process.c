@@ -768,7 +768,7 @@ static void adjust_active_best_and_worst_quality(PictureControlSet *pcs, RATE_CO
     *active_best  = active_best_quality;
     *active_worst = active_worst_quality;
 }
-static int svt_av1_get_q_index_from_qstep_ratio(int leaf_qindex, double qstep_ratio, const int bit_depth) {
+int svt_av1_get_q_index_from_qstep_ratio(int leaf_qindex, double qstep_ratio, const int bit_depth) {
     const double leaf_qstep   = svt_aom_dc_quant_qtx(leaf_qindex, 0, bit_depth);
     const double target_qstep = leaf_qstep * qstep_ratio;
     int          qindex;
@@ -1756,6 +1756,8 @@ void normalize_sb_delta_q(PictureControlSet *pcs) {
     else // `--balancing-q-bias 1 --enable-variance-boost 0`
         if (scs->static_config.high_quality_encode_psy_bias)
             return;
+        else if (scs->static_config.balancing_future)
+            delta_q_res = 2;
         else
             delta_q_res = 4;
 
