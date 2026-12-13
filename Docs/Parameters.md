@@ -728,9 +728,13 @@ Please check [README](../README.md#usage) for the recommended usage.
 | [md quant] `--psy-bias-sharpness-rounding 54` | ✕ | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | Can be overridden |
 | [md quant] `--psy-bias-sharpness-zbin 96` | ✕ | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | Can be overridden |
 | [md quant] `--noise-norm-strength 0` | ✕ | ✕ | ✕ | ◯ | ◯ | ◯ | ◯ | Can be overridden |
+| [md search] Prefer HVA/HVB over HV4 | ✕ | ✕ | ◯ | ◯ | ◯ | ◯ | ◯ | |
 | [md search] use better `pic_obmc_level` | ✕ | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | |
 | [md search] alternative tx search grouping | ✕ | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | |
 | [md search] `NEARESTMV` rate adjustment | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | |
+| [md search] inter mode bias | ✕ | ✕ | ◯ | ◯ | ◯ | ◯ | ◯ | |
+| [md search] no nic post mds0/1/2 `CAND_CLASS_1` class pruning | ✕ | ✕ | ◯ | ◯ | ◯ | ◯ | ◯ | |
+| [md search] no nic post mds0 `CAND_CLASS_2` class pruning | ✕ | ✕ | ◯ | ◯ | ◯ | ◯ | ◯ | |
 | [dlf] dlf optimisations | ✕ | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | See DLF and CDEF section below |
 | [cdef] cdef optimisations | ✕ | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | See DLF and CDEF section below |
 | [rest] `--enable-restoration 0` | ✕ | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | Can be overridden |
@@ -747,9 +751,14 @@ Please check [README](../README.md#usage) for the recommended usage.
 | [md quant] `--psy-bias-sharpness-rounding 54` | ✕ | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | Can be overridden |
 | [md quant] `--psy-bias-sharpness-zbin 108` | ✕ | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | Can be overridden |
 | [md quant] `--noise-norm-strength` | － | － | `1` | `2` | `4` | `4` | `4` | Overrides `--lineart-psy-bias` default; Can be overridden |
+| [md search] Prefer HVA/HVB over HV4 | ✕ | ✕ | ◯ | ◯ | ◯ | ◯ | ◯ | |
 | [md search] alternative tx search grouping | ✕ | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | |
 | [md search] `NEARESTMV` rate adjustment | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | |
 | [md search] `GLOBALMV` bias | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | |
+| [md search] inter mode bias | ✕ | ✕ | ◯ | ◯ | ◯ | ◯ | ◯ | |
+| [md search] disable mds0 unipred bias | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | |
+| [md search] no nic post mds0/1/2 `CAND_CLASS_1` class pruning | ✕ | ✕ | ◯ | ◯ | ◯ | ◯ | ◯ | |
+| [md search] no nic post mds0 `CAND_CLASS_2` class pruning | ✕ | ✕ | ◯ | ◯ | ◯ | ◯ | ◯ | |
 | [dlf] DLF optimisations | ✕ | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | See DLF and CDEF section below |
 | [dlf] high DLF strategy | ✕ | ✕ | ✕ | ✕ | ✕ | ✕ | ◯ | See DLF and CDEF section below |
 | [cdef] CDEF optimisations | ✕ | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | See DLF and CDEF section below |
