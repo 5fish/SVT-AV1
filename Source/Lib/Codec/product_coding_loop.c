@@ -6608,6 +6608,8 @@ static void full_loop_core_pd0(PictureControlSet* pcs, ModeDecisionContext* ctx,
         }
     }
     svt_aom_full_cost_pd0(ctx, cand_bf, y_full_distortion, full_lambda, &y_coeff_bits, DIST_SSD, y_daala_dist);
+    // `--psy-bias` & `--balancing` MD
+    cand_bf->full_dist = y_full_distortion[0];
 }
 
 extern const uint8_t  svt_aom_eb_av1_var_offs[MAX_SB_SIZE];
@@ -9145,6 +9147,8 @@ static void md_encode_block_pd0(PictureControlSet* pcs, ModeDecisionContext* ctx
     md_stage_3_pd0(pcs, ctx, input_pic, input_origin_index, blk_origin_index);
     // Update the cost
     ctx->blk_ptr->cost = *(ctx->cand_bf_ptr_array[ctx->mds0_best_idx]->full_cost);
+    // `--psy-bias` & `--balancing` MD
+    ctx->blk_ptr->full_dist = ctx->cand_bf_ptr_array[ctx->mds0_best_idx]->full_dist;
 #if CONFIG_ENABLE_FAST_DECODE_3
     add_pd0_dec_cost(ctx);
 #endif
