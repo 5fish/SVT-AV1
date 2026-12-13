@@ -3484,12 +3484,17 @@ void tf_controls(SequenceControlSet* scs, uint8_t tf_level) {
 static void derive_vq_params(SequenceControlSet* scs) {
     VqCtrls* vq_ctrl = &scs->vq_ctrls;
 
+    // `--psy-bias` MD Search
+    uint8_t psy_bias_disable_unipred_bias = 0;
+    if (scs->static_config.texture_psy_bias >= 1)
+        psy_bias_disable_unipred_bias = 1;
+
     if (scs->static_config.tune == TUNE_VQ || scs->static_config.tune == TUNE_FILM_GRAIN ||
         (scs->static_config.alt_ssim_tuning && scs->static_config.tune == TUNE_SSIM)) {
         // Sharpness
         vq_ctrl->sharpness_ctrls.scene_transition = 1;
         vq_ctrl->sharpness_ctrls.tf               = 1;
-        vq_ctrl->sharpness_ctrls.unipred_bias     = 1;
+        vq_ctrl->sharpness_ctrls.unipred_bias     = !psy_bias_disable_unipred_bias;
         vq_ctrl->sharpness_ctrls.ifs              = 1;
         vq_ctrl->sharpness_ctrls.cdef             = 1;
         vq_ctrl->sharpness_ctrls.restoration      = 1;
@@ -4723,7 +4728,8 @@ static void set_param_based_on_input(SequenceControlSet* scs) {
         }
         disallow_nsq               = MIN(disallow_nsq, nsq_geom_level == 0);
         uint8_t temp_allow_HVA_HVB = 0, temp_allow_HV4 = 0;
-        svt_aom_set_nsq_geom_ctrls(NULL, nsq_geom_level, &temp_allow_HVA_HVB, &temp_allow_HV4, &min_nsq_bsize);
+        svt_aom_set_nsq_geom_ctrls(NULL, nsq_geom_level, &temp_allow_HVA_HVB, &temp_allow_HV4, &min_nsq_bsize,
+                                   scs->static_config.lineart_psy_bias, scs->static_config.texture_psy_bias);
         allow_HVA_HVB |= temp_allow_HVA_HVB;
         allow_HV4 |= temp_allow_HV4;
         h_v_only     = h_v_only && !allow_HVA_HVB && !allow_HV4;
