@@ -1303,6 +1303,12 @@ EbErrorType svt_av1_verify_settings(SequenceControlSet* scs) {
         SVT_ERROR("psy-bias-chroma-q-bias must be between 0.0 and 4.0\n");
         return_error = EB_ErrorBadParameter;
     }
+    // `--psy-bias` & `--balancing` MD
+    if (!(config->balancing_future >= 0 && config->balancing_future <= 1) &&
+        config->balancing_future != DEFAULT) {
+        SVT_ERROR("balancing-future must be between 0 and 1\n");
+        return_error = EB_ErrorBadParameter;
+    }
     // `--dlf-bias`
     if (!(config->dlf_sharpness >= 0 && config->dlf_sharpness <= 7) &&
         config->dlf_sharpness != DEFAULT && config->dlf_sharpness != -2) {
@@ -1568,6 +1574,8 @@ EbErrorType svt_av1_set_default_params(EbSvtAv1EncConfiguration* config_ptr) {
     config_ptr->balancing_tpl_intra_mode_beta_bias = pow(2, 3) - 1;
     config_ptr->balancing_r0_dampening_layer       = INT8_ALT_DEFAULT;
     config_ptr->psy_bias_chroma_q_bias             = DEFAULT;
+    // `--psy-bias` & `--balancing` MD
+    config_ptr->balancing_future = DEFAULT;
     // `--dlf-bias`
     config_ptr->dlf_bias_max_dlf[0]   = DEFAULT;
     config_ptr->dlf_bias_max_dlf[1]   = DEFAULT;
@@ -3529,6 +3537,8 @@ EB_API EbErrorType svt_av1_enc_parse_parameter(EbSvtAv1EncConfiguration* config_
         {"psy-bias-dynamic-mg", &config_struct->psy_bias_dynamic_mg},
         // `--psy-bias` & `--balancing` RC
         {"balancing-r0-dampening-layer", &config_struct->balancing_r0_dampening_layer},
+        // `--psy-bias` & `--balancing` MD
+        {"balancing-future", &config_struct->balancing_future},
         // `--dlf-bias`
         {"dlf-sharpness", &config_struct->dlf_sharpness},
         // `--cdef-bias`
