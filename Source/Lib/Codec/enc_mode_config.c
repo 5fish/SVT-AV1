@@ -5624,13 +5624,16 @@ static void set_inter_intra_ctrls(ModeDecisionContext* ctx, uint8_t inter_intra_
     }
 }
 
-static void set_pd0_ctrls(ModeDecisionContext* ctx, uint8_t lpd0_lvl) {
+static void set_pd0_ctrls(PictureControlSet* pcs, ModeDecisionContext* ctx, uint8_t lpd0_lvl) {
     Pd0Ctrls* ctrls = &ctx->pd0_ctrls;
     // High-bit-depth PD0 keeps the light DCT/quantization path. The variance-only
     // shortcuts and their cached ME costs use 8-bit reference samples.
     if (SVT_EFFECTIVE_HBD_MD(ctx->hbd_md)) {
         lpd0_lvl = 0;
     }
+    // `--psy-bias` & `--balancing` MD
+    if (pcs->scs->static_config.balancing_future)
+        lpd0_lvl = 0;
     switch (lpd0_lvl) {
     case 0:
         ctrls->pd0_level                   = PD0_LVL_0;
@@ -7330,7 +7333,7 @@ void svt_aom_sig_deriv_enc_dec_common(SequenceControlSet* scs, PictureControlSet
 
     // pic_pred_depth_only shouldn't be changed after this point
     ctx->pred_depth_only = ctx->pic_pred_depth_only = (ctx->depth_refinement_ctrls.mode == PD0_DEPTH_PRED_PART_ONLY);
-    set_pd0_ctrls(ctx, pcs->pic_pd0_lvl);
+    set_pd0_ctrls(pcs, ctx, pcs->pic_pd0_lvl);
 
     B64Geom* b64_geom                             = &pcs->ppcs->b64_geom[ctx->sb_index];
     ctx->depth_removal_ctrls.disallow_below_64x64 = 0;
