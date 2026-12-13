@@ -2715,6 +2715,199 @@ static NOINLINE void avg_cdf_symbols(FRAME_CONTEXT* ctx_left, FRAME_CONTEXT* ctx
     AVERAGE_CDF(ctx_left->cfl_alpha_cdf, ctx_tr->cfl_alpha_cdf, CFL_ALPHABET_SIZE);
 }
 
+// Copied from `svt_aom_encode_sb` in `coding_loop.c`
+static PARTITION_TREE* balancing_future_full_dist(SequenceControlSet* scs, PictureControlSet* pcs, EncDecContext* ctx, PC_TREE* pc_tree,
+                                                  PARTITION_TREE* ptree, int mi_row, int mi_col, uint64_t *full_dist) {
+    if (mi_row >= pcs->ppcs->av1_cm->mi_rows || mi_col >= pcs->ppcs->av1_cm->mi_cols) {
+        return ptree;
+    }
+
+    const BlockSize bsize = pc_tree->bsize;
+    assert(bsize < BLOCK_SIZES_ALL);
+    const int           hbs          = mi_size_wide[bsize] >> 1;
+    const PartitionType partition    = pc_tree->partition;
+    const int           quarter_step = mi_size_wide[bsize] >> 2;
+
+    ptree->partition          = partition;
+    ptree->bsize              = bsize;
+    PARTITION_TREE* next_node = ptree + 1;
+    ctx->md_ctx->shape        = from_part_to_shape[partition];
+    // if (pcs->cdf_ctrl.update_se) {
+    //     // Update the partition stats
+    //     svt_aom_update_part_stats(pcs, partition, bsize, ctx->tile_index, ctx->sb_index, mi_row, mi_col);
+    // }
+
+    switch (partition) {
+    case PARTITION_NONE:
+        *full_dist += pc_tree->block_data[PART_N][0]->full_dist;
+        break;
+    case PARTITION_HORZ:
+        *full_dist += pc_tree->block_data[PART_H][0]->full_dist;
+        if (mi_row + hbs < pcs->ppcs->av1_cm->mi_rows) {
+            *full_dist += pc_tree->block_data[PART_H][1]->full_dist;
+        }
+        break;
+    case PARTITION_VERT:
+        *full_dist += pc_tree->block_data[PART_V][0]->full_dist;
+        if (mi_col + hbs < pcs->ppcs->av1_cm->mi_cols) {
+            *full_dist += pc_tree->block_data[PART_V][1]->full_dist;
+        }
+        break;
+    case PARTITION_SPLIT:
+        for (int i = 0; i < SUB_PARTITIONS_SPLIT; ++i) {
+            const int x_idx = (i & 1) * hbs;
+            const int y_idx = (i >> 1) * hbs;
+            if (mi_row + y_idx >= pcs->ppcs->av1_cm->mi_rows || mi_col + x_idx >= pcs->ppcs->av1_cm->mi_cols) {
+                continue;
+            }
+            next_node = balancing_future_full_dist(scs, pcs, ctx, pc_tree->split[i], next_node, mi_row + y_idx, mi_col + x_idx, full_dist);
+        }
+        break;
+    case PARTITION_HORZ_A:
+        *full_dist += pc_tree->block_data[PART_HA][0]->full_dist;
+        *full_dist += pc_tree->block_data[PART_HA][1]->full_dist;
+        *full_dist += pc_tree->block_data[PART_HA][2]->full_dist;
+        break;
+    case PARTITION_HORZ_B:
+        *full_dist += pc_tree->block_data[PART_HB][0]->full_dist;
+        *full_dist += pc_tree->block_data[PART_HB][1]->full_dist;
+        *full_dist += pc_tree->block_data[PART_HB][2]->full_dist;
+        break;
+    case PARTITION_VERT_A:
+        *full_dist += pc_tree->block_data[PART_VA][0]->full_dist;
+        *full_dist += pc_tree->block_data[PART_VA][1]->full_dist;
+        *full_dist += pc_tree->block_data[PART_VA][2]->full_dist;
+        break;
+    case PARTITION_VERT_B:
+        *full_dist += pc_tree->block_data[PART_VB][0]->full_dist;
+        *full_dist += pc_tree->block_data[PART_VB][1]->full_dist;
+        *full_dist += pc_tree->block_data[PART_VB][2]->full_dist;
+        break;
+    case PARTITION_HORZ_4:
+        for (int i = 0; i < SUB_PARTITIONS_PART4; ++i) {
+            int this_mi_row = mi_row + i * quarter_step;
+            if (i > 0 && this_mi_row >= pcs->ppcs->av1_cm->mi_rows) {
+                // Only the last block is able to be outside the picture boundary. If one of the first
+                // 3 blocks is outside the boundary, H4 is not a valid partition (see AV1 spec 5.11.4)
+                assert(i == 3);
+                break;
+            }
+            *full_dist += pc_tree->block_data[PART_H4][i]->full_dist;
+        }
+        break;
+    case PARTITION_VERT_4:
+        for (int i = 0; i < SUB_PARTITIONS_PART4; ++i) {
+            int this_mi_col = mi_col + i * quarter_step;
+            if (i > 0 && this_mi_col >= pcs->ppcs->av1_cm->mi_cols) {
+                // Only the last block is able to be outside the picture boundary. If one of the first
+                // 3 blocks is outside the boundary, H4 is not a valid partition (see AV1 spec 5.11.4)
+                assert(i == 3);
+                break;
+            }
+            *full_dist += pc_tree->block_data[PART_V4][i]->full_dist;
+        }
+        break;
+    default:
+        assert(0 && "Invalid partition type.");
+        break;
+    }
+    return next_node;
+}
+static uint8_t NOINLINE clamp_qp(SequenceControlSet* scs, int qp) {
+    int qmin = scs->static_config.min_qp_allowed;
+    int qmax = scs->static_config.max_qp_allowed;
+    return (uint8_t)CLIP3(qmin, qmax, qp);
+}
+static uint8_t NOINLINE clamp_qindex(SequenceControlSet* scs, int qindex) {
+    int qmin = quantizer_to_qindex[scs->static_config.min_qp_allowed];
+    int qmax = quantizer_to_qindex[scs->static_config.max_qp_allowed];
+    return (uint8_t)CLIP3(qmin, qmax, qindex);
+}
+static void balancing_future(PictureControlSet *pcs, EncDecContext *ed_ctx, ModeDecisionContext *md_ctx) {
+    PictureParentControlSet *ppcs     = pcs->ppcs;
+    SequenceControlSet      *scs      = pcs->scs;
+    const uint16_t           sb_index = ed_ctx->md_ctx->sb_index;
+    SuperBlock              *sb_ptr   = ed_ctx->md_ctx->sb_ptr;
+
+// #define BALANCING_DEBUG 1
+#ifdef BALANCING_DEBUG
+    if (pcs->picture_number == 0 && sb_index == 0) fprintf(stderr, "\nqstep %3u / pd0_level %d", svt_aom_dc_quant_qtx(quantizer_to_qindex[(uint8_t)scs->static_config.qp] + scs->static_config.extended_crf_qindex_offset, 0, scs->static_config.encoder_bit_depth), md_ctx->pd0_ctrls.pd0_level);
+    const uint32_t picture_sb_width = (uint32_t)((pcs->ppcs->aligned_width + pcs->scs->sb_size - 1) / pcs->scs->sb_size);
+    const bool     print            = (pcs->picture_number == 0 || pcs->picture_number == 32 || pcs->picture_number == 62 || pcs->picture_number == 82) && sb_index >= 11 * picture_sb_width && sb_index < 12 * picture_sb_width;
+    if (print) fprintf(stderr, "\n%3llu %2u / chroma %u variance_entropy %.04f", pcs->picture_number, sb_index % picture_sb_width, md_ctx->chroma_complexity, pcs->ppcs->balancing_variance_entropy[sb_index]);
+#endif
+
+    uint64_t full_dist = 0;
+    balancing_future_full_dist(scs,
+                               pcs,
+                               ed_ctx,
+                               md_ctx->pc_tree,
+                               sb_ptr->ptree,
+                               md_ctx->sb_origin_y >> 2,
+                               md_ctx->sb_origin_x >> 2,
+                               &full_dist);
+    double balancing_full_dist = full_dist;
+
+    const uint32_t available_width  = pcs->ppcs->aligned_width - md_ctx->sb_ptr->org_x;
+    const uint32_t available_height = pcs->ppcs->aligned_height - md_ctx->sb_ptr->org_y;
+    if (available_width < 64)
+        balancing_full_dist *= (double)64 / available_width;
+    if (available_height < 64)
+        balancing_full_dist *= (double)64 / available_height;
+
+    balancing_full_dist *= pcs->ppcs->balancing_variance_entropy[sb_index];
+
+#ifdef BALANCING_DEBUG
+    if (print) fprintf(stderr, " dist %8llu / full_dist %8llu balancing_full_dist %8.0f", md_ctx->pc_tree->block_data[PART_N][0]->full_dist, full_dist, balancing_full_dist);
+#endif
+
+    if (full_dist) {
+        // Copied from `svt_av1_rc_calc_qindex_crf_cqp` in `rc_crf_cqp.c`
+        SvtAv1EffectiveQp effective_qp = svt_av1_get_effective_qp(scs, ppcs->picture_number);
+        uint8_t scs_qp     = ppcs->is_startup_gop ? clamp_qp(scs, effective_qp.qp + scs->static_config.startup_qp_offset)
+                                                  : effective_qp.qp;
+        int     scs_qindex = clamp_qindex(scs, quantizer_to_qindex[scs_qp] + effective_qp.qindex_offset);
+        double  balancing_scs_qstep = INVALID_BALANCING_QSTEP;
+        if (pcs->scs->static_config.balancing_bias) {
+            if (effective_qp.balancing_crf != INVALID_BALANCING_CRF) {
+                const int16_t scs_qstep        = svt_aom_dc_quant_qtx(scs_qindex, 0, scs->static_config.encoder_bit_depth);
+                const int16_t scs_qstep_one_up = svt_aom_dc_quant_qtx(scs_qindex, 1, scs->static_config.encoder_bit_depth);
+                balancing_scs_qstep            = scs_qstep +
+                                                 (scs_qstep_one_up - scs_qstep) * modf(effective_qp.balancing_crf * 4, &(double){0});
+            }
+            else
+                balancing_scs_qstep            = svt_aom_dc_quant_qtx(scs_qindex, 0, scs->static_config.encoder_bit_depth);
+        }
+        const double balancing_future_thr = balancing_scs_qstep * balancing_scs_qstep;
+    
+#ifdef BALANCING_DEBUG
+        if (print) fprintf(stderr, " thr %8.0f / pre future %u", balancing_future_thr, sb_ptr->qindex);
+#endif
+
+        double balancing_future_x     = balancing_future_thr / balancing_full_dist;
+        // A quick and hopefully temporary patchwork to save chroma only lineart
+        if (md_ctx->chroma_complexity)
+            balancing_future_x        = AOMMIN(balancing_future_x, 1.0);
+        const double balancing_future = sqrt(sqrt(balancing_future_x));
+        // const double balancing_future = sqrt(sqrt(sqrt(balancing_future_x * sqrt(balancing_future_x))));
+        sb_ptr->qindex = CLIP3(pcs->scs->enc_ctx->rc.active_best_quality[pcs->ppcs->layer_depth],
+                               pcs->scs->enc_ctx->rc.active_worst_quality,
+                               svt_av1_get_q_index_from_qstep_ratio(sb_ptr->qindex, balancing_future, scs->static_config.encoder_bit_depth));
+        if (ppcs->frm_hdr.delta_q_params.delta_q_present && ppcs->frm_hdr.delta_q_params.delta_q_res != 1) {
+            svt_av1_normalize_sb_delta_q(pcs);
+        }
+        svt_aom_mode_decision_configure_sb(
+            ed_ctx->md_ctx,
+            pcs,
+            sb_ptr->qindex,
+            svt_aom_get_me_qindex(pcs, sb_ptr, scs->seq_header.sb_size == BLOCK_128X128));
+
+#ifdef BALANCING_DEBUG
+        if (print) fprintf(stderr, " / future %.4f / post future %u", balancing_future, sb_ptr->qindex);
+#endif
+    }
+}
+
 /* EncDec (Encode Decode) Kernel */
 /*********************************************************************************
  *
@@ -3066,6 +3259,10 @@ EbErrorType svt_aom_mode_decision_kernel_iter(void* context) {
                                                       md_ctx->mds,
                                                       md_ctx->sb_origin_y >> 2,
                                                       md_ctx->sb_origin_x >> 2);
+
+                        // `--psy-bias` & `--balancing` MD
+                        if (scs->static_config.balancing_future)
+                            balancing_future(pcs, ed_ctx, md_ctx);
                     }
                     // [PD_PASS_1] Signal(s) derivation
                     ed_ctx->md_ctx->pd_pass = PD_PASS_1;
