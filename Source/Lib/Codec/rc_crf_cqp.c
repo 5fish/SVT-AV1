@@ -647,11 +647,27 @@ void svt_av1_rc_calc_qindex_crf_cqp(PictureControlSet* pcs, SequenceControlSet* 
         chroma_ac_qindex -= CLIP3(0, 8, cicp_rampdown);
     }
 
-    const int32_t global_offset_rampdown = chroma_qindex_adjustment / 6;
-    const int32_t u_dc_qindex = clamp_qindex(scs, chroma_qindex + CLIP3(0, 4, global_offset_rampdown)) - new_qindex;
-    const int32_t u_ac_qindex = clamp_qindex(scs, chroma_ac_qindex + CLIP3(0, 4, global_offset_rampdown)) - new_qindex;
-    const int32_t v_dc_qindex = clamp_qindex(scs, chroma_qindex - CLIP3(0, 8, global_offset_rampdown)) - new_qindex;
-    const int32_t v_ac_qindex = clamp_qindex(scs, chroma_ac_qindex - CLIP3(0, 8, global_offset_rampdown)) - new_qindex;
+    int32_t u_dc_qindex;
+    int32_t u_ac_qindex;
+    int32_t v_dc_qindex;
+    int32_t v_ac_qindex;
+    if (scs->static_config.psy_bias_chroma_q_bias != -2) {
+        u_dc_qindex = v_dc_qindex = AOMMAX(svt_av1_get_q_index_from_qstep_ratio(chroma_qindex,
+                                                                                1.0 - (scs->static_config.psy_bias_chroma_q_bias / 4.0),
+                                                                                scs->static_config.encoder_bit_depth),
+                                           1) - new_qindex;
+        u_ac_qindex = v_ac_qindex = AOMMAX(svt_av1_get_ac_q_index_from_qstep_ratio(chroma_ac_qindex,
+                                                                                   1.0 - (scs->static_config.psy_bias_chroma_q_bias / 4.0),
+                                                                                   scs->static_config.encoder_bit_depth),
+                                           1) - new_qindex;
+    }
+    else {
+        const int32_t global_offset_rampdown = chroma_qindex_adjustment / 6;
+        u_dc_qindex = clamp_qindex(scs, chroma_qindex + CLIP3(0, 4, global_offset_rampdown)) - new_qindex;
+        u_ac_qindex = clamp_qindex(scs, chroma_ac_qindex + CLIP3(0, 4, global_offset_rampdown)) - new_qindex;
+        v_dc_qindex = clamp_qindex(scs, chroma_qindex - CLIP3(0, 8, global_offset_rampdown)) - new_qindex;
+        v_ac_qindex = clamp_qindex(scs, chroma_ac_qindex - CLIP3(0, 8, global_offset_rampdown)) - new_qindex;
+    }
 
     // Calculate chroma delta q for Cb and Cr
     q_params->delta_q_dc[1] = new_qindex > 0 ? CLIP3(-64, 63, u_dc_qindex) : 0;
