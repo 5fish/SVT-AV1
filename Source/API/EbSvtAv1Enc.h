@@ -1490,6 +1490,7 @@ typedef struct EbSvtAv1EncConfiguration {
     double balancing_variance_entropy_beta_bias;
     double balancing_tpl_intra_mode_beta_bias;
     int8_t balancing_r0_dampening_layer;
+    double psy_bias_chroma_q_bias;
     // `--psy-bias` & `--balancing` MD Quant
     int32_t psy_bias_sharpness_rounding;
     int32_t psy_bias_sharpness_zbin;
