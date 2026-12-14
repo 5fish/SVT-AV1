@@ -293,6 +293,7 @@
 #define BALANCING_VARIANCE_ENTROPY_BETA_BIAS_TOKEN "--balancing-variance-entropy-beta-bias"
 #define BALANCING_TPL_INTRA_MODE_BETA_BIAS_TOKEN "--balancing-tpl-intra-mode-beta-bias"
 #define BALANCING_R0_DAMPENING_LAYER_TOKEN "--balancing-r0-dampening-layer"
+#define PSY_BIAS_CHROMA_Q_BIAS_TOKEN "--psy-bias-chroma-q-bias"
 // `--dlf-bias`
 #define DLF_BIAS_TOKEN "--dlf-bias"
 #define DLF_BIAS_MAX_DLF_TOKEN "--dlf-bias-max-dlf"
@@ -1406,6 +1407,7 @@ ConfigDescription config_entry_psy_bias_balancing[] = {
     {BALANCING_VARIANCE_ENTROPY_BETA_BIAS_TOKEN, "Boost rate control via beta in super blocks with high variance entropy"},
     {BALANCING_TPL_INTRA_MODE_BETA_BIAS_TOKEN, "Boost rate control via beta in super blocks where TPL search favours intra instead of inter prediction modes"},
     {BALANCING_R0_DAMPENING_LAYER_TOKEN, "Dampen r0-based rate control in frames with temporal layer higher than or equal to hierarchical levels + balancing-r0-dampening-layer."},
+    {PSY_BIAS_CHROMA_Q_BIAS_TOKEN, "Boost chroma rate control"},
     // `--dlf-bias`
     {DLF_BIAS_TOKEN, "DLF bias. Check `Docs/Parameters.md` in the encoder's repository for more information"},
     {DLF_BIAS_MAX_DLF_TOKEN, "Max DLF strength for luma and chroma"},
@@ -1727,6 +1729,7 @@ ConfigEntry config_entry[] = {
     {BALANCING_VARIANCE_ENTROPY_BETA_BIAS_TOKEN, "BalancingVarianceEntropyBetaBias", set_cfg_generic_token},
     {BALANCING_TPL_INTRA_MODE_BETA_BIAS_TOKEN, "BalancingTPLIntraModeBetaBias", set_cfg_generic_token},
     {BALANCING_R0_DAMPENING_LAYER_TOKEN, "BalancingR0DampeningLayer", set_cfg_generic_token},
+    {PSY_BIAS_CHROMA_Q_BIAS_TOKEN, "PsyBiasChromaQBias", set_cfg_generic_token},
     // `--dlf-bias`
     {DLF_BIAS_TOKEN, "DLFBias", set_cfg_generic_token},
     {DLF_BIAS_MAX_DLF_TOKEN, "DLFBiasMaxDLF", set_cfg_generic_token},
