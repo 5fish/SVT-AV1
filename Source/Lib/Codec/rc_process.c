@@ -346,6 +346,27 @@ int get_qindex_from_qstep(const double target_qstep, const int bit_depth) {
     }
     return qindex;
 }
+int svt_av1_get_ac_q_index_from_qstep_ratio(int leaf_qindex, double qstep_ratio, int bit_depth) {
+    double leaf_qstep   = svt_aom_ac_quant_qtx(leaf_qindex, 0, bit_depth);
+    double target_qstep = leaf_qstep * qstep_ratio;
+    int    qindex;
+    if (qstep_ratio < 1.0) {
+        for (qindex = leaf_qindex; qindex > MINQ; --qindex) {
+            double qstep = svt_aom_ac_quant_qtx(qindex, 0, bit_depth);
+            if (qstep <= target_qstep) {
+                break;
+            }
+        }
+    } else {
+        for (qindex = leaf_qindex; qindex <= MAXQ; ++qindex) {
+            double qstep = svt_aom_ac_quant_qtx(qindex, 0, bit_depth);
+            if (qstep >= target_qstep) {
+                break;
+            }
+        }
+    }
+    return qindex;
+}
 
 // Returns the default rd multiplier for inter frames for a given qindex.
 // The function here is a first pass estimate based on data from
