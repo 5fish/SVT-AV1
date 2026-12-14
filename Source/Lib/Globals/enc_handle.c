@@ -4247,6 +4247,11 @@ static void set_param_based_on_input(SequenceControlSet* scs) {
         else
             scs->static_config.balancing_r0_dampening_layer     = 1;
     }
+    if (scs->static_config.psy_bias_chroma_q_bias == DEFAULT)
+        scs->static_config.psy_bias_chroma_q_bias =
+            scs->static_config.lineart_psy_bias >= 5 ? 2.0
+                : scs->static_config.lineart_psy_bias >= 3 ? 1.0
+                                                           : -2;
     // `--psy-bias` & `--balancing` MD Quant
     if (scs->static_config.min_qm_level == UINT8_DEFAULT)
         scs->static_config.min_qm_level =
@@ -5601,6 +5606,7 @@ static void copy_api_from_app(SequenceControlSet* scs, EbSvtAv1EncConfiguration*
     scs->static_config.balancing_variance_entropy_beta_bias = config_struct->balancing_variance_entropy_beta_bias;
     scs->static_config.balancing_tpl_intra_mode_beta_bias   = config_struct->balancing_tpl_intra_mode_beta_bias;
     scs->static_config.balancing_r0_dampening_layer         = config_struct->balancing_r0_dampening_layer;
+    scs->static_config.psy_bias_chroma_q_bias               = config_struct->psy_bias_chroma_q_bias;
     // `--psy-bias` & `--balancing` MD Quant
     scs->static_config.psy_bias_sharpness_rounding = config_struct->psy_bias_sharpness_rounding;
     scs->static_config.psy_bias_sharpness_zbin     = config_struct->psy_bias_sharpness_zbin;
