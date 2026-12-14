@@ -1290,6 +1290,11 @@ EbErrorType svt_av1_verify_settings(SequenceControlSet* scs) {
         SVT_ERROR("balancing-r0-dampening-layer must be between -5 and 1\n");
         return_error = EB_ErrorBadParameter;
     }
+    if (!(config->psy_bias_chroma_q_bias >= 0.0 && config->psy_bias_chroma_q_bias <= 2.0) &&
+        config->psy_bias_chroma_q_bias != DEFAULT && config->psy_bias_chroma_q_bias != -2) {
+        SVT_ERROR("psy-bias-chroma-q-bias must be between 0.0 and 4.0\n");
+        return_error = EB_ErrorBadParameter;
+    }
     // `--dlf-bias`
     if (!(config->dlf_sharpness >= 0 && config->dlf_sharpness <= 7) &&
         config->dlf_sharpness != DEFAULT && config->dlf_sharpness != -2) {
@@ -1544,6 +1549,7 @@ EbErrorType svt_av1_set_default_params(EbSvtAv1EncConfiguration* config_ptr) {
     config_ptr->balancing_variance_entropy_beta_bias = pow(2, 3.5) - 1;
     config_ptr->balancing_tpl_intra_mode_beta_bias = pow(2, 3) - 1;
     config_ptr->balancing_r0_dampening_layer       = INT8_ALT_DEFAULT;
+    config_ptr->psy_bias_chroma_q_bias             = DEFAULT;
     // `--dlf-bias`
     config_ptr->dlf_bias_max_dlf[0]   = DEFAULT;
     config_ptr->dlf_bias_max_dlf[1]   = DEFAULT;
@@ -3429,6 +3435,8 @@ EB_API EbErrorType svt_av1_enc_parse_parameter(EbSvtAv1EncConfiguration* config_
     } double_opts[] = {
         {"qp-scale-compress-strength", &config_struct->qp_scale_compress_strength},
         {"ac-bias", &config_struct->ac_bias},
+        // `--psy-bias` & `--balancing` RC
+        {"psy-bias-chroma-q-bias", &config_struct->psy_bias_chroma_q_bias},
     };
 
     const size_t double_opts_size = sizeof(double_opts) / sizeof(double_opts[0]);
