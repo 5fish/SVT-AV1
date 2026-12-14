@@ -715,12 +715,14 @@ Please check [README](../README.md#usage) for the recommended usage.
 | **BalancingVarianceEntropyBetaBias** | --balancing-variance-entropy-beta-bias | [0.0-8.0] | 3.5 | Boost rate control via beta in super blocks with high variance entropy |
 | **BalancingTPLIntraModeBetaBias** | --balancing-tpl-intra-mode-beta-bias | [0.0-8.0] | 3.0 | Boost rate control via beta in super blocks where TPL search favours intra instead of inter prediction modes |
 | **BalancingR0DampeningLayer** | --balancing-r0-dampening-layer | [-5-1] | 1 | Dampen r0-based rate control in frames with temporal layer higher than or equal to hierarchical levels + `--balancing-r0-dampening-layer`. This affects a wide range of features and applies with or without `--balancing-bias`. |
+| **PsyBiasChromaQBias** | --psy-bias-chroma-q-bias | [-2,0.0-2.0] | 0.0 | Boost chroma rate control [-2: Default encoder behaviour from -HDR] |
 
 ### `--lineart-psy-bias`
 
 | `--lineart-psy-bias` level | `1` | `2` | `3` | `4` | `5` | `6` | `7` | Note |
 | :-- | :--: | :--: | :--: | :--: | :--: | :--: | :--: | :-- |
 | [global] `--balancing-bias 1` | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | Can be overridden |
+| [rc] `--psy-bias-chroma-q-bias` | － | － | `1.0` | `1.0` | `2.0` | `2.0` | `2.0` | Can be overridden |
 | [md quant] `--chroma-qm-min 11` | ✕ | ✕ | ◯ | ◯ | ◯ | ◯ | ◯ | Can be overridden |
 | [md quant] qm bias | ✕ | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | |
 | [md search] prefer HVA/HVB over HV4 | ✕ | ✕ | ◯ | ◯ | ◯ | ◯ | ◯ | |
