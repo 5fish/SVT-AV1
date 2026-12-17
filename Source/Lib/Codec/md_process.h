@@ -959,6 +959,13 @@ typedef struct IntraEdgeCache {
     DrEdgeSlot dr[DR_EDGE_SLOTS];
 } IntraEdgeCache;
 
+typedef struct QuantBiasCtrls {
+    uint8_t enabled;
+    int32_t start;
+    int32_t end;
+    int32_t res;
+} QuantBiasCtrls;
+
 typedef struct ModeDecisionContext {
     EbDctor dctor;
     uint8_t subsampling_x;
@@ -1374,6 +1381,9 @@ typedef struct ModeDecisionContext {
     SrcVarCtx src_var;
     bool      src_var_on;
     DECLARE_ALIGNED(16, int8_t, md_coeff_contexts[MAX_TX_SQUARE]);
+
+    // `--quant-bias`
+    QuantBiasCtrls quant_bias_ctrls;
 } ModeDecisionContext;
 
 // Returns the VLPD0 full-pel variance/SSE of the current block if VLPD0 evaluated the same reference and MV.
