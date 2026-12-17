@@ -283,7 +283,9 @@ static void set_hme_search_params(PictureParentControlSet* pcs, MeContext* me_ct
     me_ctx->hme_l0_sa.sa_max.height = MAX(96,
                                           DIVIDE_AND_ROUND(me_ctx->hme_l0_sa.sa_max.height * q_weight, q_weight_denom));
     // Set the HME Level 1 and Level 2 refinement areas
-    if (pcs->enc_mode <= ENC_MR) {
+    // `--psy-bias` & `--balancing` ME
+    // ENC_M7 because even TF ME does {16, 16} up to ENC_M7.
+    if (pcs->enc_mode <= ENC_M7) {
         me_ctx->hme_l1_sa = (SearchArea){16, 16};
         me_ctx->hme_l2_sa = (SearchArea){16, 16};
     } else {
@@ -810,9 +812,10 @@ void svt_aom_sig_deriv_me(SequenceControlSet* scs, PictureParentControlSet* pcs,
     svt_aom_set_me_sr_adjustment_ctrls(me_ctx, me_sr_adj_lvl);
 
     uint8_t mv_sa_adj_level = 0;
-    if (enc_mode <= ENC_MRS) {
+    // `--psy-bias` & `--balancing` ME
+    if (enc_mode <= ENC_M2) {
         mv_sa_adj_level = 1;
-    } else if (enc_mode <= ENC_M0) {
+    } else if (enc_mode <= ENC_M4) {
         mv_sa_adj_level = 2;
     } else {
         mv_sa_adj_level = 0;
