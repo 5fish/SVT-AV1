@@ -719,6 +719,9 @@ Please check [README](../README.md#usage) for the recommended usage.
 | **BalancingR0DampeningLayer** | --balancing-r0-dampening-layer | [-5-1] | 1 | Dampen r0-based rate control in frames with temporal layer higher than or equal to hierarchical levels + `--balancing-r0-dampening-layer`. This affects a wide range of features and applies with or without `--balancing-bias`. |
 | **PsyBiasChromaQBias** | --psy-bias-chroma-q-bias | [-2,0.0-2.0] | 0.0 | Boost chroma rate control [-2: Default encoder behaviour from -HDR] |
 | **BalancingFuture** | --balancing-future | [0-1] | 0 | Adjust rate control in mode decision after PD0 with PD0 full distortion and variance entropy. |
+| **QuantBias** | --quant-bias | [0-1] | 0 | Perform quantisation rounding factor search |
+| **QuantRounding** | --quant-rounding | [-2,1-256] | -2 | Quantisation rounding factor. This can be used without `--quant-bias`. [-2: Default encoder behaviour, often `64`] |
+| **QuantZbin** | --quant-zbin | [-2,1-256] | -2 | Quantisation zbin factor. This can be used without `--quant-bias`. [-2: Default encoder behaviour, often `84`] |
 
 Please check [README](../README.md#usage) for the recommended usage.  
 
@@ -730,6 +733,9 @@ Please check [README](../README.md#usage) for the recommended usage.
 | [rc] `--psy-bias-chroma-q-bias` | － | － | `1.0` | `1.0` | `2.0` | `2.0` | `2.0` | Can be overridden |
 | [md quant] `--chroma-qm-min 11` | ✕ | ✕ | ◯ | ◯ | ◯ | ◯ | ◯ | Can be overridden |
 | [md quant] qm bias | ✕ | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | |
+| [md quant] `--quant-bias 1` | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | Can be overridden |
+| [md quant] `--quant-rounding 54` | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | Can be overridden |
+| [md quant] `--quant-zbin 96` | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | Can be overridden |
 | [md search] prefer HVA/HVB over HV4 | ✕ | ✕ | ◯ | ◯ | ◯ | ◯ | ◯ | |
 | [md search] use better `pic_obmc_level` | ✕ | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | |
 | [md search] alternative tx search grouping | ✕ | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | |
@@ -751,6 +757,9 @@ Please check [README](../README.md#usage) for the recommended usage.
 | [md] `--balancing-future` | － | － | － | － | － | `0` | `0` | Overrides `--balancing-bias` default; Can be overridden |
 | [md quant] `--qm-min 9` | ✕ | ✕ | ◯ | ◯ | ◯ | ◯ | ◯ | Overrides `--lineart-psy-bias` default; Can be overridden |
 | [md quant] qm bias | ✕ | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | |
+| [md quant] `--quant-bias 1` | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | Can be overridden |
+| [md quant] `--quant-rounding 54` | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | Can be overridden |
+| [md quant] `--quant-zbin 108` | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | Can be overridden |
 | [md quant] `--noise-norm-strength` | － | － | － | `2` | `4` | `4` | `4` | Can be overridden |
 | [md search] prefer HVA/HVB over HV4 | ✕ | ✕ | ◯ | ◯ | ◯ | ◯ | ◯ | |
 | [md search] alternative tx search grouping | ✕ | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | |
