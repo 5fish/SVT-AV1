@@ -1493,6 +1493,10 @@ typedef struct EbSvtAv1EncConfiguration {
     double psy_bias_chroma_q_bias;
     // `--psy-bias` & `--balancing` MD
     int8_t balancing_future;
+    // `--quant-bias`
+    int8_t quant_bias;
+    int32_t quant_rounding;
+    int32_t quant_zbin;
     // `--dlf-bias`
     int8_t dlf_bias_max_dlf[2];
     int8_t dlf_bias_min_dlf[2];
