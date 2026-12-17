@@ -788,6 +788,7 @@ These default changes apply regardless of `--psy-bias` used.
 | [global] `VQ_NOISE_LVL_THR` changed to `16000` | Can be overridden by specifying `--noise-level-thr` |
 | [global] `--auto-tiling 0` | Can be overridden |
 | [tf] `--enable-tf 0` | Can be overridden |
+| [me] better me | |
 | [md quant] `--qm-min 8` | Can be overridden |
 | [md quant] `--qm-max 15` | Can be overridden |
 | [md quant] `--chroma-qm-min 10` | Can be overridden |
