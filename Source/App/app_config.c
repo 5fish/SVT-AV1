@@ -1,4 +1,4 @@
-/*
+﻿/*
 * Copyright(c) 2019 Intel Corporation
 *
 * This source code is subject to the terms of the BSD 3-Clause Clear License and
@@ -294,6 +294,10 @@
 #define PSY_BIAS_CHROMA_Q_BIAS_TOKEN "--psy-bias-chroma-q-bias"
 // `--psy-bias` & `--balancing` MD
 #define BALANCING_FUTURE_TOKEN "--balancing-future"
+// `--quant-bias`
+#define QUANT_BIAS_TOKEN "--quant-bias"
+#define QUANT_ROUNDING_TOKEN "--quant-rounding"
+#define QUANT_ZBIN_TOKEN "--quant-zbin"
 // `--dlf-bias`
 #define DLF_BIAS_TOKEN "--dlf-bias"
 #define DLF_BIAS_MAX_DLF_TOKEN "--dlf-bias-max-dlf"
@@ -1404,6 +1408,10 @@ ConfigDescription config_entry_psy_bias_balancing[] = {
     {PSY_BIAS_CHROMA_Q_BIAS_TOKEN, "Boost chroma rate control"},
     // `--psy-bias` & `--balancing` MD
     {BALANCING_FUTURE_TOKEN, "Adjust rate control in mode decision after PD0 with PD0 full distortion and variance entropy"},
+    // `--quant-bias`
+    {QUANT_BIAS_TOKEN, "Perform quantisation rounding factor search"},
+    {QUANT_ROUNDING_TOKEN, "Quantisation rounding factor"},
+    {QUANT_ZBIN_TOKEN, "Quantisation zbin factor"},
     // `--dlf-bias`
     {DLF_BIAS_TOKEN, "DLF bias. Check `Docs/Parameters.md` in the encoder's repository for more information"},
     {DLF_BIAS_MAX_DLF_TOKEN, "Max DLF strength for luma and chroma"},
@@ -1726,6 +1734,10 @@ ConfigEntry config_entry[] = {
     {PSY_BIAS_CHROMA_Q_BIAS_TOKEN, "PsyBiasChromaQBias", set_cfg_generic_token},
     // `--psy-bias` & `--balancing` MD
     {BALANCING_FUTURE_TOKEN, "BalancingFuture", set_cfg_generic_token},
+    // `--quant-bias`
+    {QUANT_BIAS_TOKEN, "QuantBias", set_cfg_generic_token},
+    {QUANT_ROUNDING_TOKEN, "QuantRounding", set_cfg_generic_token},
+    {QUANT_ZBIN_TOKEN, "QuantZbin", set_cfg_generic_token},
     // `--dlf-bias`
     {DLF_BIAS_TOKEN, "DLFBias", set_cfg_generic_token},
     {DLF_BIAS_MAX_DLF_TOKEN, "DLFBiasMaxDLF", set_cfg_generic_token},
