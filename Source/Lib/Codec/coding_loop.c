@@ -390,6 +390,17 @@ static void av1_encode_loop(PictureControlSet* pcs, EncDecContext* ed_ctx, uint3
         aom_av1_set_ssim_rdmult(md_ctx, pcs, mi_row, mi_col);
     }
 
+    // `--quant-bias`
+    ModeDecisionCandidateBuffer** cand_bf_ptr_array_base = md_ctx->cand_bf_ptr_array;
+    ModeDecisionCandidateBuffer** cand_bf_ptr_array      = &(cand_bf_ptr_array_base[0]);
+    ModeDecisionCandidateBuffer*  cand_bf;
+
+    // Set the Candidate Buffer
+    cand_bf = cand_bf_ptr_array[0];
+    // Rate estimation function uses the values from CandidatePtr. The right values are copied from blk_ptr to CandidatePtr
+    cand_bf->cand->block_mi.mode              = blk_ptr->block_mi.mode;
+    cand_bf->cand->block_mi.filter_intra_mode = blk_ptr->block_mi.filter_intra_mode;
+
     //**********************************
     // Luma
     //**********************************
@@ -401,6 +412,9 @@ static void av1_encode_loop(PictureControlSet* pcs, EncDecContext* ed_ctx, uint3
             const TxSize tx_size   = tx_depth_to_tx_size[tx_depth][blk_geom->bsize];
             const int    tx_width  = tx_size_wide[tx_size];
             const int    tx_height = tx_size_high[tx_size];
+            // `--quant-bias`
+            const int32_t cropped_tx_width  = MIN(tx_width, (int32_t)pcs->ppcs->aligned_width - (int32_t)(md_ctx->sb_ptr->org_x + tx_org_x));
+            const int32_t cropped_tx_height = MIN(tx_height, (int32_t)pcs->ppcs->aligned_height - (int32_t)(md_ctx->sb_ptr->org_y + tx_org_y));
             svt_aom_residual_kernel(input_samples->y_buffer,
                                     input_luma_offset,
                                     input_samples->y_stride,
@@ -426,7 +440,8 @@ static void av1_encode_loop(PictureControlSet* pcs, EncDecContext* ed_ctx, uint3
                                        PLANE_TYPE_Y,
                                        DEFAULT_SHAPE);
 
-            blk_ptr->quant_dc.y[ed_ctx->txb_itr] = svt_aom_quantize_inv_quantize(
+            // `--quant-bias`
+            blk_ptr->quant_dc.y[ed_ctx->txb_itr] = quant_bias_quantize_inv_quantize(
                 pcs,
                 md_ctx,
                 ((int32_t*)transform16bit->y_buffer) + ed_ctx->coded_area_sb,
@@ -443,7 +458,19 @@ static void av1_encode_loop(PictureControlSet* pcs, EncDecContext* ed_ctx, uint3
                 md_ctx->luma_dc_sign_context,
                 blk_ptr->block_mi.mode,
                 md_ctx->full_lambda_md[(bit_depth == EB_TEN_BIT) ? EB_10_BIT_MD : EB_8_BIT_MD],
-                true);
+                true,
+                input_samples->y_buffer,
+                input_luma_offset,
+                input_samples->y_stride,
+                pred_samples->y_buffer,
+                pred_luma_offset,
+                pred_samples->y_stride,
+                md_ctx->temp_recon_ptr->y_buffer,
+                0,
+                md_ctx->temp_recon_ptr->y_stride,
+                cand_bf,
+                cropped_tx_width,
+                cropped_tx_height);
         }
 
         blk_ptr->y_has_coeff |= (eob[0] > 0) << ed_ctx->txb_itr;
@@ -479,6 +506,13 @@ static void av1_encode_loop(PictureControlSet* pcs, EncDecContext* ed_ctx, uint3
             const TxSize tx_size_uv   = av1_get_max_uv_txsize(blk_geom->bsize, chroma_ss, chroma_ss);
             const int    tx_width_uv  = tx_size_wide[tx_size_uv];
             const int    tx_height_uv = tx_size_high[tx_size_uv];
+            // `--quant-bias`
+            const int32_t cropped_tx_width_uv  = MIN(tx_width_uv,
+                                                     (int32_t)(pcs->ppcs->aligned_width >> chroma_ss) -
+                                                         (int32_t)((ROUND_UV_TO(md_ctx->sb_ptr->org_x + tx_org_x, chroma_ss)) >> chroma_ss));
+            const int32_t cropped_tx_height_uv = MIN(tx_height_uv,
+                                                     (int32_t)(pcs->ppcs->aligned_height >> chroma_ss) -
+                                                         (int32_t)((ROUND_UV_TO(md_ctx->sb_ptr->org_y + tx_org_y, chroma_ss)) >> chroma_ss));
             //**********************************
             // Cb
             //**********************************
@@ -507,7 +541,8 @@ static void av1_encode_loop(PictureControlSet* pcs, EncDecContext* ed_ctx, uint3
                                        PLANE_TYPE_UV,
                                        DEFAULT_SHAPE);
 
-            blk_ptr->quant_dc.u[ed_ctx->txb_itr] = svt_aom_quantize_inv_quantize(
+            // `--quant-bias`
+            blk_ptr->quant_dc.u[ed_ctx->txb_itr] = quant_bias_quantize_inv_quantize(
                 pcs,
                 md_ctx,
                 ((int32_t*)transform16bit->u_buffer) + ed_ctx->coded_area_sb_uv,
@@ -524,7 +559,19 @@ static void av1_encode_loop(PictureControlSet* pcs, EncDecContext* ed_ctx, uint3
                 md_ctx->cb_dc_sign_context,
                 blk_ptr->block_mi.mode,
                 md_ctx->full_lambda_md[(bit_depth == EB_TEN_BIT) ? EB_10_BIT_MD : EB_8_BIT_MD],
-                true);
+                true,
+                input_samples->u_buffer,
+                input_cb_offset,
+                input_samples->u_stride,
+                pred_samples->u_buffer,
+                pred_cb_offset,
+                pred_samples->u_stride,
+                md_ctx->temp_recon_ptr->u_buffer,
+                0,
+                md_ctx->temp_recon_ptr->u_stride,
+                cand_bf,
+                cropped_tx_width_uv,
+                cropped_tx_height_uv);
 
             //**********************************
             // Cr
@@ -554,7 +601,8 @@ static void av1_encode_loop(PictureControlSet* pcs, EncDecContext* ed_ctx, uint3
                                        PLANE_TYPE_UV,
                                        DEFAULT_SHAPE);
 
-            blk_ptr->quant_dc.v[ed_ctx->txb_itr] = svt_aom_quantize_inv_quantize(
+            // `--quant-bias`
+            blk_ptr->quant_dc.v[ed_ctx->txb_itr] = quant_bias_quantize_inv_quantize(
                 pcs,
                 md_ctx,
                 ((int32_t*)transform16bit->v_buffer) + ed_ctx->coded_area_sb_uv,
@@ -571,7 +619,19 @@ static void av1_encode_loop(PictureControlSet* pcs, EncDecContext* ed_ctx, uint3
                 md_ctx->cr_dc_sign_context,
                 blk_ptr->block_mi.mode,
                 md_ctx->full_lambda_md[(bit_depth == EB_TEN_BIT) ? EB_10_BIT_MD : EB_8_BIT_MD],
-                true);
+                true,
+                input_samples->v_buffer,
+                input_cr_offset,
+                input_samples->v_stride,
+                pred_samples->v_buffer,
+                pred_cr_offset,
+                pred_samples->v_stride,
+                md_ctx->temp_recon_ptr->v_buffer,
+                0,
+                md_ctx->temp_recon_ptr->v_stride,
+                cand_bf,
+                cropped_tx_width_uv,
+                cropped_tx_height_uv);
         }
 
         blk_ptr->u_has_coeff |= (eob[1] > 0) << ed_ctx->txb_itr;

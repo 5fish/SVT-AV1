@@ -57,7 +57,7 @@ void svt_aom_get_block_txb_ctx(PictureControlSet* pcs, ModeDecisionContext* ctx,
                                int16_t* dc_sign_ctx);
 
 void svt_aom_get_quantizer(const Quants* quants, const Dequants* deq, int plane, int dc_index, int ac_index,
-                           int16_t params[7][8], MacroblockPlane* result);
+                           int16_t params[7][8], MacroblockPlane* result, int32_t rounding_override);
 
 extern const int av1_get_tx_scale_tab[TX_SIZES_ALL];
 #ifdef __cplusplus
