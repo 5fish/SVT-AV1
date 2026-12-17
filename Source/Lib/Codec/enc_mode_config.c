@@ -7321,6 +7321,34 @@ static void get_max_block_size_allintra(PictureControlSet* pcs, ModeDecisionCont
     ctx->max_block_size = (variance <= var_th_cap) ? pcs->scs->super_block_size : pcs->scs->super_block_size >> 1;
 }
 
+static void set_quant_bias_ctrls(PictureControlSet* pcs, ModeDecisionContext* ctx) {
+    EncMode enc_mode = SVT_ENC_MODE(pcs->enc_mode);
+
+    if (pcs->scs->static_config.quant_bias &&
+        enc_mode <= ENC_M4 && ctx->lpd1_ctrls.pd1_level == REGULAR_PD1)
+        ctx->quant_bias_ctrls.enabled = 1;
+    else {
+        ctx->quant_bias_ctrls.enabled = 0;
+        return;
+    }
+
+    if (enc_mode <= ENC_M1) {
+        ctx->quant_bias_ctrls.start = 32;
+        ctx->quant_bias_ctrls.end   = 96;
+        ctx->quant_bias_ctrls.res   = 4;
+    }
+    else if (enc_mode <= ENC_M2) {
+        ctx->quant_bias_ctrls.start = 32;
+        ctx->quant_bias_ctrls.end   = 96;
+        ctx->quant_bias_ctrls.res   = 8;
+    }
+    else {
+        ctx->quant_bias_ctrls.start = 32;
+        ctx->quant_bias_ctrls.end   = 64;
+        ctx->quant_bias_ctrls.res   = 8;
+    }
+}
+
 /*
  * Generate per-SB MD settings (do not change per-PD)
  */
@@ -7427,6 +7455,9 @@ void svt_aom_sig_deriv_enc_dec_common(SequenceControlSet* scs, PictureControlSet
         // Ensure we allow at least 32x32 transforms
         ctx->depth_removal_ctrls.disallow_below_64x64 = false;
     }
+
+    // `--quant-bias`
+    set_quant_bias_ctrls(pcs, ctx);
 }
 
 static void set_depth_early_exit_ctrls(ModeDecisionContext* ctx, uint8_t early_exit_level) {
@@ -9576,7 +9607,9 @@ void svt_aom_sig_deriv_mode_decision_config_default(SequenceControlSet* scs, Pic
     */
     // This signal can only be modified per picture right now, not per SB.  Per SB requires
     // neighbour array updates at EncDec for all SBs, that are currently skipped if EncDec is bypassed.
-    if (!ppcs->frm_hdr.segmentation_params.segmentation_enabled) {
+    // `--quant-bias`
+    if (!ppcs->frm_hdr.segmentation_params.segmentation_enabled &&
+        !(pcs->scs->static_config.quant_bias && enc_mode <= ENC_M4)) {
         pcs->pic_bypass_encdec = svt_aom_get_bypass_encdec_default(enc_mode, scs->static_config.encoder_bit_depth);
     } else {
         pcs->pic_bypass_encdec = 0;
@@ -10144,7 +10177,9 @@ void svt_aom_sig_deriv_mode_decision_config_rtc(SequenceControlSet* scs, Picture
     */
     // This signal can only be modified per picture right now, not per SB.  Per SB requires
     // neighbour array updates at EncDec for all SBs, that are currently skipped if EncDec is bypassed.
-    if (!ppcs->frm_hdr.segmentation_params.segmentation_enabled) {
+    // `--quant-bias`
+    if (!ppcs->frm_hdr.segmentation_params.segmentation_enabled &&
+        !(pcs->scs->static_config.quant_bias && enc_mode <= ENC_M4)) {
         pcs->pic_bypass_encdec = svt_aom_get_bypass_encdec_rtc(enc_mode, scs->static_config.encoder_bit_depth);
     } else {
         pcs->pic_bypass_encdec = 0;
@@ -10428,7 +10463,9 @@ void svt_aom_sig_deriv_mode_decision_config_allintra(SequenceControlSet* scs, Pi
     */
     // This signal can only be modified per picture right now, not per SB.  Per SB requires
     // neighbour array updates at EncDec for all SBs, that are currently skipped if EncDec is bypassed.
-    if (!ppcs->frm_hdr.segmentation_params.segmentation_enabled) {
+    // `--quant-bias`
+    if (!ppcs->frm_hdr.segmentation_params.segmentation_enabled &&
+        !(pcs->scs->static_config.quant_bias && enc_mode <= ENC_M4)) {
         pcs->pic_bypass_encdec = svt_aom_get_bypass_encdec_allintra(enc_mode);
     } else {
         pcs->pic_bypass_encdec = 0;
