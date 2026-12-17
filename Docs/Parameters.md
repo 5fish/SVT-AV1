@@ -722,6 +722,7 @@ Please check [README](../README.md#usage) for the recommended usage.
 | :-- | :--: | :--: | :--: | :--: | :--: | :--: | :--: | :-- |
 | [global] `--balancing-bias 1` | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | Can be overridden |
 | [md quant] `--chroma-qm-min 11` | ✕ | ✕ | ◯ | ◯ | ◯ | ◯ | ◯ | Can be overridden |
+| [md quant] qm bias | ✕ | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | |
 | [md search] prefer HVA/HVB over HV4 | ✕ | ✕ | ◯ | ◯ | ◯ | ◯ | ◯ | |
 | [md search] use better `pic_obmc_level` | ✕ | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | |
 | [md search] alternative tx search grouping | ✕ | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | |
@@ -741,6 +742,7 @@ Please check [README](../README.md#usage) for the recommended usage.
 | [global] `--balancing-bias 1` | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | Can be overridden |
 | [rc] `--balancing-r0-dampening-layer -3` | ✕ | ✕ | ✕ | ✕ | ✕ | ◯ | ◯ | Only applies when `--balancing-bias 1`; Overrides `--balancing-bias` default; Can be overridden |
 | [md quant] `--qm-min 9` | ✕ | ✕ | ◯ | ◯ | ◯ | ◯ | ◯ | Overrides `--lineart-psy-bias` default; Can be overridden |
+| [md quant] qm bias | ✕ | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | |
 | [md quant] `--noise-norm-strength` | － | － | － | `2` | `4` | `4` | `4` | Can be overridden |
 | [md search] prefer HVA/HVB over HV4 | ✕ | ✕ | ◯ | ◯ | ◯ | ◯ | ◯ | |
 | [md search] alternative tx search grouping | ✕ | ◯ | ◯ | ◯ | ◯ | ◯ | ◯ | |
@@ -771,6 +773,7 @@ These default changes apply regardless of `--psy-bias` used.
 | [md quant] `--qm-max 15` | Can be overridden |
 | [md quant] `--chroma-qm-min 10` | Can be overridden |
 | [md quant] `--chroma-qm-max 15` | Can be overridden |
+| [md quant] `psy_get_qmlevel` | A feature from original -PSY |
 | [md quant] `--sharpness 2` | Default from original -PSY implementation; Can be overridden |
 | [dlf] `--dlf-bias 2` | Can be overridden |
 | [cdef] `--cdef-bias 2` | Can be overridden |
