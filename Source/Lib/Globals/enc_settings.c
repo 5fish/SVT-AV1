@@ -1309,6 +1309,22 @@ EbErrorType svt_av1_verify_settings(SequenceControlSet* scs) {
         SVT_ERROR("balancing-future must be between 0 and 1\n");
         return_error = EB_ErrorBadParameter;
     }
+    // `--quant-bias`
+    if (!(config->quant_bias >= 0 && config->quant_bias <= 1) &&
+        config->quant_bias != DEFAULT) {
+        SVT_ERROR("quant-bias must be between 0 and 1\n");
+        return_error = EB_ErrorBadParameter;
+    }
+    if (!(config->quant_rounding >= 1 && config->quant_rounding <= 256) &&
+        config->quant_rounding != DEFAULT && config->quant_rounding != -2) {
+        SVT_ERROR("quant-rounding must be between 1 and 256\n");
+        return_error = EB_ErrorBadParameter;
+    }
+    if (!(config->quant_zbin >= 1 && config->quant_zbin <= 256) &&
+        config->quant_zbin != DEFAULT && config->quant_zbin != -2) {
+        SVT_ERROR("quant-zbin must be between 1 and 256\n");
+        return_error = EB_ErrorBadParameter;
+    }
     // `--dlf-bias`
     if (!(config->dlf_sharpness >= 0 && config->dlf_sharpness <= 7) &&
         config->dlf_sharpness != DEFAULT && config->dlf_sharpness != -2) {
@@ -1576,6 +1592,10 @@ EbErrorType svt_av1_set_default_params(EbSvtAv1EncConfiguration* config_ptr) {
     config_ptr->psy_bias_chroma_q_bias             = DEFAULT;
     // `--psy-bias` & `--balancing` MD
     config_ptr->balancing_future = DEFAULT;
+    // `--quant-bias`
+    config_ptr->quant_bias     = DEFAULT;
+    config_ptr->quant_rounding = DEFAULT;
+    config_ptr->quant_zbin     = DEFAULT;
     // `--dlf-bias`
     config_ptr->dlf_bias_max_dlf[0]   = DEFAULT;
     config_ptr->dlf_bias_max_dlf[1]   = DEFAULT;
@@ -3507,6 +3527,9 @@ EB_API EbErrorType svt_av1_enc_parse_parameter(EbSvtAv1EncConfiguration* config_
         {"noise-chroma", &config_struct->noise_strength_chroma},
         // `--psy-bias` & `--balancing` Global
         {"noise-level-thr", &config_struct->noise_level_thr},
+        // `--quant-bias`
+        {"quant-rounding", &config_struct->quant_rounding},
+        {"quant-zbin", &config_struct->quant_zbin},
     };
 
     const size_t int_opts_size = sizeof(int_opts) / sizeof(int_opts[0]);
@@ -3539,6 +3562,8 @@ EB_API EbErrorType svt_av1_enc_parse_parameter(EbSvtAv1EncConfiguration* config_
         {"balancing-r0-dampening-layer", &config_struct->balancing_r0_dampening_layer},
         // `--psy-bias` & `--balancing` MD
         {"balancing-future", &config_struct->balancing_future},
+        // `--quant-bias`
+        {"quant-bias", &config_struct->quant_bias},
         // `--dlf-bias`
         {"dlf-sharpness", &config_struct->dlf_sharpness},
         // `--cdef-bias`
