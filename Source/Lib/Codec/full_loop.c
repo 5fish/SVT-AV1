@@ -20,6 +20,7 @@
 #include "sequence_control_set.h"
 #include "utility.h"
 #include "ac_bias.h"
+#include "md_config_process.h"
 
 const int av1_get_tx_scale_tab[TX_SIZES_ALL] = {0, 0, 0, 1, 2, 0, 0, 0, 0, 1, 1, 2, 2, 0, 0, 0, 0, 1, 1};
 
@@ -1818,7 +1819,7 @@ static INLINE uint8_t compute_cul_level_fast(const int16_t* const scan, const in
 // Sequence tables have zero deltas and are shared by concurrent pictures.
 // Select AC lanes from one row and DC from another without modifying the tables.
 void svt_aom_get_quantizer(const Quants* quants, const Dequants* deq, int plane, int dc_index, int ac_index,
-                           int16_t params[7][8], MacroblockPlane* result) {
+                           int16_t params[7][8], MacroblockPlane* result, int32_t rounding_override) {
     assert(plane >= PLANE_Y && plane <= PLANE_V);
     assert(dc_index >= 0 && dc_index < QINDEX_RANGE && ac_index >= 0 && ac_index < QINDEX_RANGE);
     const int16_t* ac[7];
@@ -1869,7 +1870,8 @@ void svt_aom_get_quantizer(const Quants* quants, const Dequants* deq, int plane,
         ac[6] = deq->v_dequant_qtx[ac_index];
         dc[6] = deq->v_dequant_qtx[dc_index];
     }
-    if (dc_index != ac_index) {
+    // `--quant-bias`
+    if (dc_index != ac_index || rounding_override) {
         for (int i = 0; i < 7; ++i) {
             memcpy(params[i], ac[i], sizeof(params[i]));
             params[i][0] = dc[i][0];
@@ -1883,6 +1885,13 @@ void svt_aom_get_quantizer(const Quants* quants, const Dequants* deq, int plane,
     result->zbin_qtx        = ac[4];
     result->round_qtx       = ac[5];
     result->dequant_qtx     = ac[6];
+    // `--quant-bias`
+    if (rounding_override) {
+        for (int i = 0; i < 7; ++i) {
+            params[2][i] = (int16_t)((rounding_override * result->dequant_qtx[i]) >> 7);
+            params[5][i] = (int16_t)((rounding_override * result->dequant_qtx[i]) >> 7);
+        }
+    }
 }
 
 void svt_av1_perform_noise_normalization(MacroblockPlane* p, QuantParam* qparam, TranLow* coeff_ptr,
@@ -2004,12 +2013,152 @@ void svt_av1_perform_noise_normalization(MacroblockPlane* p, QuantParam* qparam,
     }
 }
 
+#if defined(__has_c_attribute) && __has_c_attribute(maybe_unused)
+[[maybe_unused]]
+#endif
+static uint64_t quant_bias_calculate_rate(PictureControlSet *pcs, ModeDecisionContext *ctx,
+                                          int32_t* quant_coeff, uint16_t eob,
+                                          TxSize txsize, TxType tx_type, uint32_t component_type,
+                                          int16_t txb_skip_context, int16_t dc_sign_context,
+                                          ModeDecisionCandidateBuffer* cand_bf) {
+    uint64_t rate;
+    rate = svt_av1_cost_coeffs_txb(ctx,
+                                   0,
+                                   NULL,
+                                   cand_bf,
+                                   quant_coeff,
+                                   eob,
+                                   component_type,
+                                   txsize, tx_type,
+                                   txb_skip_context, dc_sign_context,
+                                   pcs->ppcs->frm_hdr.reduced_tx_set ? true : false);
+    if (component_type == PLANE_TYPE_Y)
+        rate <<= ctx->subres_ctrls.step;
+    return rate;
+}
+static uint64_t quant_bias_calculate_dist(PictureControlSet *pcs, ModeDecisionContext *ctx,
+                                          int32_t *recon_coeff, uint16_t eob,
+                                          uint8_t *input, uint32_t input_offset, uint32_t input_stride,
+                                          uint8_t *pred, uint32_t pred_offset, uint32_t pred_stride,
+                                          uint8_t *recon, uint32_t recon_offset, uint32_t recon_stride,
+                                          TxSize txsize, TxType tx_type, uint32_t component_type,
+#if defined(__has_c_attribute) && __has_c_attribute(maybe_unused)
+[[maybe_unused]]
+#endif
+                                          ModeDecisionCandidateBuffer* cand_bf,
+                                          uint32_t area_width, uint32_t area_height) {
+    if (eob != 0) {
+        svt_aom_inv_transform_recon_wrapper(pcs, ctx,
+                                            pred, pred_offset, pred_stride,
+                                            recon, recon_offset, recon_stride,
+                                            recon_coeff, 0,
+                                            ctx->hbd_md,
+                                            txsize, tx_type, component_type,
+                                            eob);
+        // return svt_spatial_full_distortion_kernel_facade(input, input_offset, input_stride,
+        //                                                  recon, recon_offset, recon_stride,
+        //                                                  area_width, area_height,
+        //                                                  ctx->hbd_md,
+        //                                                  &cand_bf->cand->block_mi, 0, 0, 0, 0);
+        return svt_spatial_full_distortion_ssim_kernel(input, input_offset, input_stride,
+                                                       recon, recon_offset, recon_stride,
+                                                       area_width, area_height,
+                                                       ctx->hbd_md,
+                                                       0);
+    }
+    else
+        // return svt_spatial_full_distortion_kernel_facade(input, input_offset, input_stride,
+        //                                                  pred, pred_offset, pred_stride,
+        //                                                  area_width, area_height,
+        //                                                  ctx->hbd_md,
+        //                                                  &cand_bf->cand->block_mi, 0, 0, 0, 0);
+        return svt_spatial_full_distortion_ssim_kernel(input, input_offset, input_stride,
+                                                       pred, pred_offset, pred_stride,
+                                                       area_width, area_height,
+                                                       ctx->hbd_md,
+                                                       0);
+}
+
+static double quant_bias_test_rounding(PictureControlSet* pcs, ModeDecisionContext* ctx, int32_t* coeff,
+                                       int32_t* quant_coeff, int32_t* recon_coeff, uint32_t qindex,
+                                       int32_t segmentation_qp_offset, TxSize txsize, uint16_t* eob,
+                                       uint32_t component_type, uint32_t bit_depth, TxType tx_type,
+                                       int16_t txb_skip_context, int16_t dc_sign_context, PredictionMode pred_mode,
+                                       uint32_t lambda, bool is_encode_pass,
+
+                                       uint8_t *input, uint32_t input_offset, uint32_t input_stride,
+                                       uint8_t *pred, uint32_t pred_offset, uint32_t pred_stride,
+                                       uint8_t *recon, uint32_t recon_offset, uint32_t recon_stride,
+                                       ModeDecisionCandidateBuffer* cand_bf,
+                                       uint32_t area_width, uint32_t area_height,
+                                        
+                                       int32_t rounding) {
+    svt_aom_quantize_inv_quantize(pcs, ctx, coeff, quant_coeff, recon_coeff, qindex, segmentation_qp_offset, txsize, eob, component_type, bit_depth, tx_type, txb_skip_context, dc_sign_context, pred_mode, lambda, is_encode_pass,
+                                  rounding);
+    return quant_bias_calculate_dist(pcs, ctx,
+                                     recon_coeff, *eob,
+                                     input, input_offset, input_stride,
+                                     pred, pred_offset, pred_stride,
+                                     recon, recon_offset, recon_stride,
+                                     txsize, tx_type, component_type,
+                                     cand_bf,
+                                     area_width, area_height);
+    // return RDCOST_DBL(lambda,
+    //                   quant_bias_calculate_rate(pcs, ctx,
+    //                                             quant_coeff, *eob,
+    //                                             txsize, tx_type, component_type,
+    //                                             txb_skip_context, dc_sign_context,
+    //                                             cand_bf),
+    //                   quant_bias_calculate_dist(pcs, ctx,
+    //                                             recon_coeff, *eob,
+    //                                             input, input_offset, input_stride,
+    //                                             pred, pred_offset, pred_stride,
+    //                                             recon, recon_offset, recon_stride,
+    //                                             txsize, tx_type, component_type,
+    //                                             cand_bf,
+    //                                             area_width, area_height));
+}
+uint8_t quant_bias_quantize_inv_quantize(PictureControlSet* pcs, ModeDecisionContext* ctx, int32_t* coeff,
+                                         int32_t* quant_coeff, int32_t* recon_coeff, uint32_t qindex,
+                                         int32_t segmentation_qp_offset, TxSize txsize, uint16_t* eob,
+                                         uint32_t component_type, uint32_t bit_depth, TxType tx_type,
+                                         int16_t txb_skip_context, int16_t dc_sign_context, PredictionMode pred_mode,
+                                         uint32_t lambda, bool is_encode_pass,
+
+                                         uint8_t *input, uint32_t input_offset, uint32_t input_stride,
+                                         uint8_t *pred, uint32_t pred_offset, uint32_t pred_stride,
+                                         uint8_t *recon, uint32_t recon_offset, uint32_t recon_stride,
+                                         ModeDecisionCandidateBuffer* cand_bf,
+                                         uint32_t area_width, uint32_t area_height) {
+    if (ctx->quant_bias_ctrls.enabled && is_encode_pass) {
+        int32_t  best_rounding;
+        uint64_t best_dist = UINT64_MAX;
+        for (int32_t rounding = ctx->quant_bias_ctrls.start; rounding <= ctx->quant_bias_ctrls.end; rounding += ctx->quant_bias_ctrls.res) {
+            uint64_t dist = quant_bias_test_rounding(pcs, ctx, coeff, quant_coeff, recon_coeff, qindex, segmentation_qp_offset, txsize, eob, component_type, bit_depth, tx_type, txb_skip_context, dc_sign_context, pred_mode, lambda, is_encode_pass, input, input_offset, input_stride, pred, pred_offset, pred_stride, recon, recon_offset, recon_stride, cand_bf, area_width, area_height,
+                                                     rounding);
+
+            if (dist < best_dist) {
+                best_rounding = rounding;
+                best_dist     = dist;
+            }
+        }
+
+        // fprintf(stderr, "\n%d", best_rounding);
+
+        return svt_aom_quantize_inv_quantize(pcs, ctx, coeff, quant_coeff, recon_coeff, qindex, segmentation_qp_offset, txsize, eob, component_type, bit_depth, tx_type, txb_skip_context, dc_sign_context, pred_mode, lambda, is_encode_pass,
+                                             best_rounding);
+    }
+    else
+        return svt_aom_quantize_inv_quantize(pcs, ctx, coeff, quant_coeff, recon_coeff, qindex, segmentation_qp_offset, txsize, eob, component_type, bit_depth, tx_type, txb_skip_context, dc_sign_context, pred_mode, lambda, is_encode_pass,
+                                             0);
+}
 uint8_t svt_aom_quantize_inv_quantize(PictureControlSet* pcs, ModeDecisionContext* ctx, int32_t* coeff,
                                       int32_t* quant_coeff, int32_t* recon_coeff, uint32_t qindex,
                                       int32_t segmentation_qp_offset, TxSize txsize, uint16_t* eob,
                                       uint32_t component_type, uint32_t bit_depth, TxType tx_type,
                                       int16_t txb_skip_context, int16_t dc_sign_context, PredictionMode pred_mode,
-                                      uint32_t lambda, bool is_encode_pass) {
+                                      uint32_t lambda, bool is_encode_pass,
+                                      int32_t rounding_override) {
     ctx->rdoq_rate_qcoeff = NULL;
 
     SequenceControlSet* scs     = pcs->scs;
@@ -2041,7 +2190,8 @@ uint8_t svt_aom_quantize_inv_quantize(PictureControlSet* pcs, ModeDecisionContex
                           dc_index,
                           ac_index,
                           local_quant_params,
-                          &candidate_plane);
+                          &candidate_plane,
+                          rounding_override);
 
     const ScanOrder* const scan_order = get_scan_order(txsize, tx_type);
 
@@ -2382,7 +2532,8 @@ void svt_aom_full_loop_chroma_light_pd1(PictureControlSet* pcs, ModeDecisionCont
             0,
             cand_bf->cand->block_mi.mode,
             full_lambda,
-            false);
+            false,
+            0);
 
         svt_aom_picture_full_distortion32_bits_single_facade(
             &(((int32_t*)ctx->tx_coeffs->u_buffer)[0]),
@@ -2485,7 +2636,8 @@ void svt_aom_full_loop_chroma_light_pd1(PictureControlSet* pcs, ModeDecisionCont
             0,
             cand_bf->cand->block_mi.mode,
             full_lambda,
-            false);
+            false,
+            0);
 
         svt_aom_picture_full_distortion32_bits_single_facade(
             &(((int32_t*)ctx->tx_coeffs->v_buffer)[0]),
@@ -2683,7 +2835,8 @@ void svt_aom_full_loop_uv(PictureControlSet* pcs, ModeDecisionContext* ctx, Mode
                 ctx->cb_dc_sign_context,
                 cand_bf->cand->block_mi.mode,
                 full_lambda,
-                false);
+                false,
+                0);
 
             const bool qmpsnr                    = svt_use_qmpsnr(pcs, ctx, PLANE_U, false);
             uint64_t   psy_dist[DIST_CALC_TOTAL] = {0};
@@ -2950,7 +3103,8 @@ void svt_aom_full_loop_uv(PictureControlSet* pcs, ModeDecisionContext* ctx, Mode
                 ctx->cr_dc_sign_context,
                 cand_bf->cand->block_mi.mode,
                 full_lambda,
-                false);
+                false,
+                0);
             const bool qmpsnr                    = svt_use_qmpsnr(pcs, ctx, PLANE_V, false);
             uint64_t   psy_dist[DIST_CALC_TOTAL] = {0};
             if ((is_full_loop && ctx->mds_do_spatial_sse) || intra_multi_uv) {
