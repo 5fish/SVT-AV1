@@ -182,9 +182,19 @@ void svt_av1_build_quantizer(PictureParentControlSet* pcs, EbBitDepth bit_depth,
 
 // Reduce the large number of quantizers to a smaller number of levels for which
 // different matrices may be defined
-static INLINE int aom_get_qmlevel(int qindex, int first, int last) {
-    // mapping qindex(0, 255) to QM level(first, last)
-    return CLIP3(first, last, first + (qindex * (last + 1 - first)) / QINDEX_RANGE);
+// static INLINE int aom_get_qmlevel(int qindex, int first, int last) {
+//     // mapping qindex(0, 255) to QM level(first, last)
+//     return CLIP3(first, last, first + (qindex * (last + 1 - first)) / QINDEX_RANGE);
+// }
+
+// PSY: Utilize a sigmoidal curve to adjust the rate of change of qmlevel across qindexes.
+static INLINE double sigmoid_qm_func(int qindex) {
+    return 2 / (1 + exp(0.01 * qindex));
+}
+static INLINE int psy_get_qmlevel(int qindex, int first, int last, int psy_bias_qm_bias) {
+    // mapping qindex(0, 255) to QM level(first, last), temporary(?) fix to avoid crash using CLIP3.
+    return CLIP3(first, last, (int)rint(first + (pow((double)(qindex), sigmoid_qm_func(qindex)) * (last + 1 - first)) / pow(QINDEX_RANGE, sigmoid_qm_func(qindex))) +
+                              psy_bias_qm_bias);
 }
 
 // Polynomial to determine QM levels tuned for still images
@@ -343,6 +353,16 @@ static void svt_av1_qm_init(PictureParentControlSet* pcs) {
         const int32_t qindex_v = CLIP3(
             0, QINDEX_RANGE - 1, base_qindex + pcs->frm_hdr.quantization_params.delta_q_ac[PLANE_V]);
 
+        // `--psy-bias` & `--balancing` MD Quant
+        int psy_bias_qm_bias = 0;
+        if (pcs->scs->static_config.lineart_psy_bias >= 2 || pcs->scs->static_config.texture_psy_bias >= 2) {
+            if (pcs->temporal_layer_index == 0)
+                psy_bias_qm_bias = -1;
+
+            if (pcs->temporal_layer_index == pcs->hierarchical_levels)
+                psy_bias_qm_bias = 1;
+        }
+
         switch (pcs->scs->static_config.tune) {
         case TUNE_IQ:
         case TUNE_MS_SSIM: {
@@ -359,11 +379,9 @@ static void svt_av1_qm_init(PictureParentControlSet* pcs) {
             break;
         }
         default:
-            pcs->frm_hdr.quantization_params.qm[PLANE_Y] = aom_get_qmlevel(base_qindex, min_qmlevel, max_qmlevel);
-            pcs->frm_hdr.quantization_params.qm[PLANE_U] = aom_get_qmlevel(
-                qindex_u, min_chroma_qmlevel, max_chroma_qmlevel);
-            pcs->frm_hdr.quantization_params.qm[PLANE_V] = aom_get_qmlevel(
-                qindex_v, min_chroma_qmlevel, max_chroma_qmlevel);
+            pcs->frm_hdr.quantization_params.qm[PLANE_Y] = psy_get_qmlevel(base_qindex, min_qmlevel, max_qmlevel, psy_bias_qm_bias);
+            pcs->frm_hdr.quantization_params.qm[PLANE_U] = psy_get_qmlevel(qindex_u, min_chroma_qmlevel, max_chroma_qmlevel, psy_bias_qm_bias);
+            pcs->frm_hdr.quantization_params.qm[PLANE_V] = psy_get_qmlevel(qindex_v, min_chroma_qmlevel, max_chroma_qmlevel, psy_bias_qm_bias);
             break;
         }
 #if DEBUG_QM_LEVEL
