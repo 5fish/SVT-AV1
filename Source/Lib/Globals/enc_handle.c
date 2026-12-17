@@ -4274,6 +4274,19 @@ static void set_param_based_on_input(SequenceControlSet* scs) {
             scs->static_config.texture_psy_bias >= 5 ? 4
                 : scs->static_config.texture_psy_bias >= 4 ? 2
                                                            : 1;
+    // `--quant-bias`
+    if (scs->static_config.quant_bias == DEFAULT)
+        scs->static_config.quant_bias =
+            scs->static_config.lineart_psy_bias >= 1 || scs->static_config.texture_psy_bias >= 1 ? 1
+                                                                                                 : 0;
+    if (scs->static_config.quant_rounding == DEFAULT)
+        scs->static_config.quant_rounding =
+            scs->static_config.lineart_psy_bias >= 1 || scs->static_config.texture_psy_bias >= 1 ? 54
+                                                                                                 : -2;
+    if (scs->static_config.quant_zbin == DEFAULT)
+        scs->static_config.quant_zbin =
+            scs->static_config.lineart_psy_bias >= 1 || scs->static_config.texture_psy_bias >= 1 ? 96
+                                                                                                 : -2;
     // `--dlf-bias`
     if (scs->static_config.texture_psy_bias >= 7) {
         if (scs->static_config.enable_dlf_flag == UINT8_DEFAULT)
@@ -5619,6 +5632,10 @@ static void copy_api_from_app(SequenceControlSet* scs, EbSvtAv1EncConfiguration*
     scs->static_config.psy_bias_chroma_q_bias               = config_struct->psy_bias_chroma_q_bias;
     // `--psy-bias` & `--balancing` MD
     scs->static_config.balancing_future = config_struct->balancing_future;
+    // `--quant-bias`
+    scs->static_config.quant_bias     = config_struct->quant_bias;
+    scs->static_config.quant_rounding = config_struct->quant_rounding;
+    scs->static_config.quant_zbin     = config_struct->quant_zbin;
     // `--dlf-bias`
     memcpy(scs->static_config.dlf_bias_max_dlf, config_struct->dlf_bias_max_dlf, 2 * sizeof(int8_t));
     memcpy(scs->static_config.dlf_bias_min_dlf, config_struct->dlf_bias_min_dlf, 2 * sizeof(int8_t));
