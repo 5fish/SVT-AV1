@@ -245,9 +245,9 @@ EbErrorType read_y4m_header(EbConfig* cfg) {
         fprintf(cfg->error_log_file, "Error: %s chroma format not supported; use 420 or 444.\n", chroma);
         return EB_ErrorBadParameter;
     }
-    
-    if (length > 0) {
-        cfg->frames_to_be_encoded = length;
+
+    if (length > 0 && cfg->frames_to_be_encoded <= 0) {
+        cfg->frames_to_be_encoded = length - cfg->frames_to_be_skipped;
     }
 
     return EB_ErrorNone;
